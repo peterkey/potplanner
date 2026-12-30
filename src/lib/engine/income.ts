@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js'
-import type { Bill, Pot, IncomeValidation } from './types'
-import { getMonthlyBillCost } from './bills'
+import type { Bill, Pot, IncomeValidation, IncomeSource } from './types'
+import { getBillOccurrences, getMonthlyBillCost } from './bills'
 
 /**
  * Validates an income value in pence.
@@ -11,6 +11,26 @@ export function validateIncome(pence: number): IncomeValidation {
     return { valid: false, error: 'Income must be a non-negative integer' }
   }
   return { valid: true, value: pence }
+}
+
+/**
+ * Totals the pay landing in [windowStart, windowEnd), counting each source on
+ * its own schedule. A payday on windowEnd belongs to the next window.
+ */
+export function getIncomeInWindow(
+  incomes: IncomeSource[],
+  windowStart: Date,
+  windowEnd: Date,
+): number {
+  const inclusiveEnd = new Date(windowEnd.getTime() - 1)
+  return incomes.reduce((total, income) => {
+    const payDate = new Date(income.nextPayDate)
+    payDate.setHours(0, 0, 0, 0)
+    const payDays = getBillOccurrences(
+      { frequency: income.frequency, nextDueDate: payDate }, windowStart, inclusiveEnd,
+    )
+    return total + payDays.length * income.amountPence
+  }, 0)
 }
 
 /**

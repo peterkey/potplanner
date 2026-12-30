@@ -1,35 +1,14 @@
 'use client'
 
 import { useState, useMemo, Fragment } from 'react'
-import { format, isSameMonth, isSameYear } from 'date-fns'
+import { format, isSameMonth, isSameYear, startOfMonth } from 'date-fns'
 import { ChevronDown } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useMember } from '@/lib/context/member-context'
 import { forecastPayPeriods } from '@/lib/engine/forecast'
-import { getCurrentPayWindow, getWindowEnd } from '@/lib/engine/paycheck'
-import type { PayFrequency, BillFrequency, Pot, Bill, PayPeriodForecast } from '@/lib/engine/types'
-
-function calcMonthIncome(monthIncomes: IncomeRow[], monthStart: Date): number {
-  const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1)
-  let total = 0
-  for (const income of monthIncomes) {
-    const freq = income.frequency as PayFrequency
-    if (freq === 'monthly') {
-      total += income.amountPence
-    } else {
-      // Walk from the current pay window start, advance to the target month, then count periods within it
-      let periodStart = getCurrentPayWindow(new Date(income.nextPayDate), freq).windowStart
-      while (periodStart < monthStart) {
-        periodStart = getWindowEnd(periodStart, freq)
-      }
-      while (periodStart < monthEnd) {
-        total += income.amountPence
-        periodStart = getWindowEnd(periodStart, freq)
-      }
-    }
-  }
-  return total
-}
+import { getIncomeInWindow } from '@/lib/engine/income'
+import { getCurrentPayWindow } from '@/lib/engine/paycheck'
+import type { PayFrequency, BillFrequency, Pot, Bill } from '@/lib/engine/types'
 
 const PERIODS_PER_YEAR: Record<PayFrequency, number> = {
   weekly: 52,
@@ -185,32 +164,26 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
       return { periods: [], forecastFrequency: 'monthly' as PayFrequency }
     }
 
-    const today = new Date()
-    let firstPeriodStart: Date
-    let freq: PayFrequency
+    // All members: 12 calendar months. One member: a year of their pay periods.
+    const primaryIncome = activeMemberId === null ? undefined : visibleIncomes[0]
+    const freq = (primaryIncome?.frequency ?? 'monthly') as PayFrequency
+    const firstPeriodStart = primaryIncome
+      ? getCurrentPayWindow(new Date(primaryIncome.nextPayDate), freq).windowStart
+      : startOfMonth(new Date())
 
-    if (activeMemberId === null) {
-      // "All members" — 12 calendar months with per-month income (accounts for months with extra pay days)
-      let monthStart = new Date(today.getFullYear(), today.getMonth(), 1)
-      const months: PayPeriodForecast[] = []
-      let cumulativeBalance = 0
-      for (let i = 0; i < 12; i++) {
-        const monthIncome = calcMonthIncome(visibleIncomes, monthStart)
-        const [period] = forecastPayPeriods(monthStart, 'monthly', monthIncome, enginePots, engineBills, 1, cumulativeBalance)
-        months.push(period)
-        cumulativeBalance = period.cumulativeBalancePence
-        monthStart = getWindowEnd(monthStart, 'monthly')
-      }
-      return { periods: months, forecastFrequency: 'monthly' as PayFrequency }
-    }
-
-    const primaryIncome = visibleIncomes[0]
-    freq = primaryIncome.frequency as PayFrequency
-    firstPeriodStart = getCurrentPayWindow(new Date(primaryIncome.nextPayDate), freq).windowStart
-
-    const payPence = visibleIncomes.reduce((s, i) => s + i.amountPence, 0)
-    const n = PERIODS_PER_YEAR[freq]
-    const result = forecastPayPeriods(firstPeriodStart, freq, payPence, enginePots, engineBills, n)
+    const sources = visibleIncomes.map((i) => ({
+      amountPence: i.amountPence,
+      frequency: i.frequency as PayFrequency,
+      nextPayDate: new Date(i.nextPayDate),
+    }))
+    const result = forecastPayPeriods(
+      firstPeriodStart,
+      freq,
+      (start, end) => getIncomeInWindow(sources, start, end),
+      enginePots,
+      engineBills,
+      PERIODS_PER_YEAR[freq],
+    )
 
     return { periods: result, forecastFrequency: freq }
   }, [visibleIncomes, enginePots, engineBills, activeMemberId])
@@ -332,6 +305,21 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
                                       <span className="tabular-nums font-money">{pence(bill.amountPence)}</span>
                                     </div>
                                   ))}
+                              </div>
+                            )}
+                            {p.potAllocationsPence > 0 && (
+                              <div className="mt-3 pt-3 border-t space-y-1.5 text-sm">
+                                {[
+                                  { label: 'Pay', value: p.incomePence },
+                                  { label: 'Set aside in pots', value: -p.potAllocationsPence },
+                                  { label: 'Bills not covered by pots', value: -(p.directBillsPence + p.potShortfallPence) },
+                                  { label: 'Disposable', value: p.disposableIncomePence },
+                                ].map(({ label, value }) => (
+                                  <div key={label} className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">{label}</span>
+                                    <span className="tabular-nums font-money">{pence(value)}</span>
+                                  </div>
+                                ))}
                               </div>
                             )}
                           </td>

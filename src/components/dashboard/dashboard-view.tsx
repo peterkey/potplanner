@@ -3,8 +3,9 @@
 import { useMember } from '@/lib/context/member-context'
 import { calculatePayWindowAllocations, getCurrentPayWindow, getWindowEnd, type PayFrequency, type Account, type Pot } from '@/lib/engine/paycheck'
 import type { Bill as EngineBill, BillFrequency } from '@/lib/engine/types'
+import { getIncomeInWindow } from '@/lib/engine/income'
 import { getPeriodsUntilDate, getSavingsContributionPerPeriod } from '@/lib/engine/savings'
-import { format, endOfMonth } from 'date-fns'
+import { format, startOfMonth, subDays } from 'date-fns'
 import { Banknote, CreditCard, PiggyBank, Receipt, Target } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { staggerContainer, staggerItem } from '@/components/motion'
@@ -104,27 +105,26 @@ export function DashboardView({ billsWithSplits, pots, accounts, debts, incomes,
     ? incomes.filter((i) => i.memberId === activeMemberId || i.memberId === null)
     : incomes
 
-  const payPence = visibleIncomes.reduce((s, i) => s + i.amountPence, 0)
-
   const today = new Date()
-  let windowStart: Date
-  let frequency: string
+  // With all members selected, or none of this member's income to set a pay
+  // period, use the current calendar month. Otherwise use the pay period of the
+  // member's first income.
+  const primaryIncome = activeMemberId === null ? undefined : visibleIncomes[0]
+  const frequency = (primaryIncome?.frequency ?? 'monthly') as PayFrequency
+  const windowStart = primaryIncome
+    ? getCurrentPayWindow(new Date(primaryIncome.nextPayDate), frequency).windowStart
+    : startOfMonth(today)
+  const windowEnd = getWindowEnd(windowStart, frequency) // exclusive
 
-  let windowEnd: Date
-
-  if (activeMemberId === null) {
-    // All members: current calendar month — use endOfMonth (23:59:59.999) so the 1st of
-    // next month is not included (getBillOccurrences is inclusive on both ends)
-    windowStart = new Date(today.getFullYear(), today.getMonth(), 1)
-    frequency = 'monthly'
-    windowEnd = endOfMonth(windowStart)
-  } else {
-    // Specific member: current pay period based on their first income (primary)
-    const primaryIncome = visibleIncomes[0]
-    frequency = primaryIncome.frequency
-    windowStart = getCurrentPayWindow(new Date(primaryIncome.nextPayDate), frequency as PayFrequency).windowStart
-    windowEnd = getWindowEnd(windowStart, frequency as PayFrequency)
-  }
+  const payPence = getIncomeInWindow(
+    visibleIncomes.map((i) => ({
+      amountPence: i.amountPence,
+      frequency: i.frequency as PayFrequency,
+      nextPayDate: new Date(i.nextPayDate),
+    })),
+    windowStart,
+    windowEnd,
+  )
 
   const memberAccountIds = activeMemberId !== null
     ? new Set(
@@ -185,7 +185,7 @@ export function DashboardView({ billsWithSplits, pots, accounts, debts, incomes,
   const engineAccounts: Account[] = accounts.map((a) => ({ id: a.id, name: a.name }))
   const enginePots: Pot[] = pots.map((p) => ({ id: p.id, name: p.name, accountId: p.accountId }))
 
-  const allocation = calculatePayWindowAllocations(windowStart, frequency as PayFrequency, engineAccounts, enginePots, engineBills, windowEnd)
+  const allocation = calculatePayWindowAllocations(windowStart, frequency, engineAccounts, enginePots, engineBills)
 
   const totalDebtPence = visibleDebts.reduce((s, d) => s + d.balancePence, 0)
 
@@ -298,7 +298,7 @@ export function DashboardView({ billsWithSplits, pots, accounts, debts, incomes,
             style={{ color: 'rgba(255,255,255,0.50)' }}>
             {activeMemberId === null
               ? `Current month · ${format(today, 'MMMM yyyy')}`
-              : `Pay period · ${format(windowStart, 'd MMM')} → ${format(windowEnd, 'd MMM yyyy')}`}
+              : `Pay period · ${format(windowStart, 'd MMM')} → ${format(subDays(windowEnd, 1), 'd MMM yyyy')}`}
           </p>
 
           <p className="text-[clamp(1.625rem,8vw,2.375rem)] font-bold tabular-nums leading-none tracking-tight mb-1">

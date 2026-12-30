@@ -33,7 +33,11 @@ export function advanceByFrequency(date: Date, frequency: BillFrequency): Date {
  * For day-based frequencies (weekly, biweekly, four_weekly), chaining is
  * safe because addDays is exact and cannot drift.
  */
-export function getBillOccurrences(bill: Bill, startDate: Date, endDate: Date): Date[] {
+export function getBillOccurrences(
+  bill: Pick<Bill, 'frequency' | 'nextDueDate'>,
+  startDate: Date,
+  endDate: Date,
+): Date[] {
   const occurrences: Date[] = []
   const base = new Date(bill.nextDueDate)
 
@@ -66,12 +70,10 @@ export function getBillOccurrences(bill: Bill, startDate: Date, endDate: Date): 
     let current = new Date(base)
     const stepDays = bill.frequency === 'weekly' ? 7 : bill.frequency === 'biweekly' ? 14 : 28
 
-    // If nextDueDate is past the window, walk backward so occurrences within
-    // the window (before nextDueDate) are still found.
-    if (current > endDate) {
-      while (current > startDate) {
-        current = addDays(current, -stepDays)
-      }
+    // Walk backward so occurrences within the window but before nextDueDate
+    // are still found, matching the monthly/annual behaviour above.
+    while (current > startDate) {
+      current = addDays(current, -stepDays)
     }
 
     // Skip occurrences before startDate

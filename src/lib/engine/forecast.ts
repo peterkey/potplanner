@@ -18,12 +18,16 @@ const PERIODS_PER_YEAR: Record<PayFrequency, number> = {
  * start of the next period. Bill queries use periodEnd - 1ms so boundary dates
  * fall in exactly one window.
  *
- * Pot allocations are prorated: monthlyTotal × 12 / periodsPerYear.
+ * Pot allocations are prorated: monthly × 12 / periodsPerYear.
+ *
+ * Bills linked to a pot are paid from that pot, so only the allocation is
+ * deducted, plus any amount the pot cannot cover. Pots start empty and unspent
+ * money carries forward to later periods.
  */
 export function forecastPayPeriods(
   firstPeriodStart: Date,
   frequency: PayFrequency,
-  incomePerPeriodPence: number,
+  incomePerPeriod: number | ((periodStart: Date, periodEnd: Date) => number),
   pots: Pot[],
   bills: Bill[],
   n: number,
@@ -34,13 +38,23 @@ export function forecastPayPeriods(
   let periodStart = new Date(firstPeriodStart)
 
   const periodsPerYear = PERIODS_PER_YEAR[frequency]
-  const totalMonthlyPotsPence = pots.reduce((acc, p) => acc + p.allocatedPence, 0)
-  const potAllocationsPence = Math.round((totalMonthlyPotsPence * 12) / periodsPerYear)
+  const potAllocations = new Map(
+    pots.map((p) => [p.id, Math.round((p.allocatedPence * 12) / periodsPerYear)]),
+  )
+  const potAllocationsPence = [...potAllocations.values()].reduce((acc, v) => acc + v, 0)
+  const potBalances = new Map(pots.map((p) => [p.id, 0]))
 
   for (let i = 0; i < n; i++) {
     const nextStart = getWindowEnd(periodStart, frequency)
     // Use 1ms before next period start as inclusive endDate to avoid double-counting boundary dates
     const inclusiveEnd = new Date(nextStart.getTime() - 1)
+    const incomePence =
+      typeof incomePerPeriod === 'function' ? incomePerPeriod(periodStart, nextStart) : incomePerPeriod
+
+    for (const [potId, allocation] of potAllocations) {
+      potBalances.set(potId, potBalances.get(potId)! + allocation)
+    }
+    let directBillsPence = 0
 
     const billsDue: BillOccurrence[] = []
     let totalBillsPence = new Decimal(0)
@@ -50,22 +64,38 @@ export function forecastPayPeriods(
       for (const dueDate of occurrenceDates) {
         billsDue.push({ billId: bill.id, name: bill.name, amountPence: bill.amountPence, dueDate, potId: bill.potId })
         totalBillsPence = totalBillsPence.plus(bill.amountPence)
+        if (bill.potId !== null && potBalances.has(bill.potId)) {
+          potBalances.set(bill.potId, potBalances.get(bill.potId)! - bill.amountPence)
+        } else {
+          directBillsPence += bill.amountPence
+        }
       }
     }
 
-    const disposableIncomePence = new Decimal(incomePerPeriodPence)
+    let potShortfallPence = 0
+    for (const [potId, balance] of potBalances) {
+      if (balance < 0) {
+        potShortfallPence -= balance
+        potBalances.set(potId, 0)
+      }
+    }
+
+    const disposableIncomePence = new Decimal(incomePence)
       .minus(potAllocationsPence)
-      .minus(totalBillsPence)
+      .minus(directBillsPence)
+      .minus(potShortfallPence)
 
     cumulativeBalance = cumulativeBalance.plus(disposableIncomePence)
 
     results.push({
       periodStart: new Date(periodStart),
       periodEnd: new Date(nextStart),
-      incomePence: incomePerPeriodPence,
+      incomePence,
       billsDue,
       totalBillsPence: totalBillsPence.toNumber(),
+      directBillsPence,
       potAllocationsPence,
+      potShortfallPence,
       disposableIncomePence: disposableIncomePence.toNumber(),
       cumulativeBalancePence: cumulativeBalance.toNumber(),
     })

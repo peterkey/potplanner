@@ -46,13 +46,23 @@ export interface ForecastMonth {
   cumulativeBalancePence: number
 }
 
+export interface IncomeSource {
+  amountPence: number
+  frequency: PayFrequency
+  nextPayDate: Date
+}
+
 export interface PayPeriodForecast {
   periodStart: Date
   periodEnd: Date
   incomePence: number
   billsDue: BillOccurrence[]
   totalBillsPence: number
+  /** Bills not paid from a pot */
+  directBillsPence: number
   potAllocationsPence: number
+  /** Bills paid from pots that the pots could not cover */
+  potShortfallPence: number
   disposableIncomePence: number
   cumulativeBalancePence: number
 }
