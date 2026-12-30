@@ -1,11 +1,9 @@
 import 'server-only'
-import { verifySession } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { incomes, householdMembers } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 
 export async function getIncomes() {
-  await verifySession()
   const rows = await db
     .select({
       id: incomes.id,
@@ -30,7 +28,6 @@ export async function createIncome(
   nextPayDate: Date,
   memberId: number | null,
 ) {
-  await verifySession()
   const [row] = await db
     .insert(incomes)
     .values({ name, amountPence, frequency, nextPayDate, memberId })
@@ -46,7 +43,6 @@ export async function updateIncome(
   nextPayDate: Date,
   memberId: number | null,
 ) {
-  await verifySession()
   const [row] = await db
     .update(incomes)
     .set({ name, amountPence, frequency, nextPayDate, memberId })
@@ -56,6 +52,5 @@ export async function updateIncome(
 }
 
 export async function deleteIncome(id: number) {
-  await verifySession()
   await db.delete(incomes).where(eq(incomes.id, id))
 }

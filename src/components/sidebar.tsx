@@ -14,9 +14,7 @@ import {
   Target,
   Banknote,
   Users,
-  LogOut,
 } from 'lucide-react'
-import { logoutAction } from '@/app/actions/auth'
 
 const OVERVIEW_ITEMS: { href: string; icon: LucideIcon; label: string }[] = [
   { href: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -41,7 +39,6 @@ interface Member {
 
 interface SidebarProps {
   members: Member[]
-  userInitial: string
 }
 
 function NavGroup({ label, items }: { label: string; items: { href: string; icon: LucideIcon; label: string }[] }) {
@@ -61,7 +58,7 @@ function NavGroup({ label, items }: { label: string; items: { href: string; icon
   )
 }
 
-export function Sidebar({ members, userInitial }: SidebarProps) {
+export function Sidebar({ members }: SidebarProps) {
   const { activeMemberId, setActiveMemberId } = useMember()
 
   return (
@@ -122,28 +119,8 @@ export function Sidebar({ members, userInitial }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="border-t border-sidebar-border px-3 py-3 space-y-2">
+      <div className="border-t border-sidebar-border px-3 py-3">
         <ThemeToggle />
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div
-              className="flex h-7 w-7 items-center justify-center rounded-full text-white text-[11px] font-bold shrink-0"
-              style={{ background: 'linear-gradient(135deg, #FF3B30 0%, #E0321F 100%)' }}
-            >
-              {userInitial}
-            </div>
-            <span className="t-label text-muted-foreground truncate max-w-[100px]">Account</span>
-          </div>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              title="Sign out"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </form>
-        </div>
       </div>
     </aside>
   )

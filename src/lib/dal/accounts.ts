@@ -1,16 +1,13 @@
 import 'server-only'
-import { verifySession } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { accounts, accountShares, householdMembers } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 
 export async function getAccounts() {
-  await verifySession()
   return db.select().from(accounts).orderBy(accounts.createdAt)
 }
 
 export async function getAccountsWithShares() {
-  await verifySession()
   const rows = await db
     .select({
       id: accounts.id,
@@ -53,7 +50,6 @@ export async function createAccount(
   ownerId: number | null,
   shares: Array<{ memberId: number; defaultPercentage: number }>
 ) {
-  await verifySession()
   const [account] = await db
     .insert(accounts)
     .values({ name, initialBalancePence, ownerId })
@@ -73,7 +69,6 @@ export async function updateAccount(
   ownerId: number | null,
   shares: Array<{ memberId: number; defaultPercentage: number }>
 ) {
-  await verifySession()
   const [account] = await db
     .update(accounts)
     .set({ name, initialBalancePence, ownerId })
@@ -89,7 +84,6 @@ export async function updateAccount(
 }
 
 export async function deleteAccount(id: number) {
-  await verifySession()
   await db.delete(accountShares).where(eq(accountShares.accountId, id))
   await db.delete(accounts).where(eq(accounts.id, id))
 }

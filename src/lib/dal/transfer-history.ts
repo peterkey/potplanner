@@ -1,11 +1,9 @@
 import 'server-only'
-import { verifySession } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { transferHistory, pots, accounts } from '@/lib/db/schema'
 import { desc, and, gte, lte, eq } from 'drizzle-orm'
 
 export async function getTransferHistory(from?: Date, to?: Date) {
-  await verifySession()
   const query = db
     .select()
     .from(transferHistory)
@@ -21,7 +19,6 @@ export async function getTransferHistory(from?: Date, to?: Date) {
 }
 
 export async function getMonthlySpendingByPot(year: number, month: number) {
-  await verifySession()
   const monthStart = new Date(year, month - 1, 1)
   const monthEnd = new Date(year, month, 0, 23, 59, 59, 999)
 
@@ -64,7 +61,6 @@ export async function getMonthlySpendingByPot(year: number, month: number) {
 }
 
 export async function getTransferHistoryWithNames(from?: Date, to?: Date) {
-  await verifySession()
   const entries = await getTransferHistory(from, to)
   const allPots = await db.select({ id: pots.id, name: pots.name }).from(pots)
   const allAccounts = await db.select({ id: accounts.id, name: accounts.name }).from(accounts)

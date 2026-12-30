@@ -19,6 +19,7 @@ export const frequencyEnum = pgEnum('frequency', [
   'annual',
 ])
 
+// Unused since login was removed. Kept so existing databases need no destructive migration.
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   email: varchar('email', { length: 255 }).notNull().unique(),
