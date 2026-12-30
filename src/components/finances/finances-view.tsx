@@ -16,6 +16,8 @@ import { BillForm } from '@/components/bills/bill-form'
 import { deleteAccountAction } from '@/app/actions/accounts'
 import { deletePotAction } from '@/app/actions/pots'
 import { deleteBillAction } from '@/app/actions/bills'
+import { AddMoneyButton } from '@/components/ledger/add-money-button'
+import { MarkPaidButton } from '@/components/ledger/ledger-button'
 import { BillLogo } from '@/components/bill-logo'
 
 interface AccountShare { memberId: number; memberName: string; defaultPercentage: number }
@@ -421,6 +423,7 @@ function PotSection({ pot, bills, debts, allPots, activeMemberId, onEditPot, onA
           {pot.allocatedPence > 0 && (
             <span className="text-[11px] text-muted-foreground tabular-nums font-money">{fmt(pot.allocatedPence)}/mo</span>
           )}
+          <AddMoneyButton type="pot" id={pot.id} name={pot.name} />
         </div>
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
           {totalBillsPence > 0 && (
@@ -530,6 +533,7 @@ function BillRow({ bill, allPots: _allPots, activeMemberId, onEdit }: BillRowPro
       </div>
       <div className="flex items-center gap-2">
         <span className="text-[12px] font-semibold tabular-nums font-money mr-1">{fmt(getMemberBillAmount(bill, activeMemberId))}</span>
+        <MarkPaidButton billId={bill.id} dueDate={bill.nextDueDate} />
         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
           <button onClick={onEdit} className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
             <Pencil className="h-3 w-3" />

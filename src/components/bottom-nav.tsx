@@ -13,6 +13,9 @@ import {
   TrendingDown,
   Target,
   Users,
+  PiggyBank,
+  Receipt,
+  History,
 } from 'lucide-react'
 
 const PRIMARY_ITEMS = [
@@ -23,6 +26,9 @@ const PRIMARY_ITEMS = [
 ]
 
 const MORE_ITEMS = [
+  { href: '/pots', icon: PiggyBank, label: 'Pots' },
+  { href: '/bills', icon: Receipt, label: 'Bills' },
+  { href: '/history', icon: History, label: 'History' },
   { href: '/debts', icon: TrendingDown, label: 'Debts' },
   { href: '/savings', icon: Target, label: 'Savings' },
   { href: '/household', icon: Users, label: 'Household' },

@@ -1,7 +1,9 @@
 import 'server-only'
 import { db } from '@/lib/db'
-import { savingsGoals, savingsGoalMembers, transferHistory, householdMembers } from '@/lib/db/schema'
-import { eq, and, sql } from 'drizzle-orm'
+import { savingsGoals, savingsGoalMembers, householdMembers } from '@/lib/db/schema'
+import { eq } from 'drizzle-orm'
+import { getActiveEntries } from '@/lib/dal/transfer-history'
+import { getAddedTo } from '@/lib/engine/ledger'
 
 export async function getSavingsGoals() {
   const allGoals = await db.select().from(savingsGoals).orderBy(savingsGoals.createdAt)
@@ -27,18 +29,10 @@ export async function getSavingsGoals() {
   }))
 }
 
+/** Money added to the goal itself, plus any added to its linked pot. Never resets. */
 export async function getSavingsGoalProgress(goalId: number, potId: number | null) {
-  if (!potId) return 0
-  const result = await db
-    .select({ total: sql<number>`COALESCE(SUM(amount_pence), 0)` })
-    .from(transferHistory)
-    .where(
-      and(
-        eq(transferHistory.destinationType, 'pot'),
-        eq(transferHistory.destinationId, potId)
-      )
-    )
-  return result[0]?.total ?? 0
+  const entries = await getActiveEntries()
+  return getAddedTo(entries, 'goal', goalId) + (potId ? getAddedTo(entries, 'pot', potId) : 0)
 }
 
 export async function createSavingsGoal(

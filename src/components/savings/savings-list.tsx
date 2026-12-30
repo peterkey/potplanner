@@ -20,6 +20,7 @@ import {
 import { Dialog } from '@/components/ui/dialog'
 import { deleteSavingsGoalAction } from '@/app/actions/savings-goals'
 import { SavingsForm } from '@/components/savings/savings-form'
+import { AddMoneyButton } from '@/components/ledger/add-money-button'
 import { getPeriodsUntilDate, getSavingsContributionPerPeriod } from '@/lib/engine/savings'
 import type { PayFrequency } from '@/lib/engine/types'
 
@@ -248,6 +249,8 @@ function GoalCard({ goal, pots, incomes, activeMemberId, onEdit }: GoalCardProps
           £{(goal.savedPence / 100).toFixed(2)} / £{(goal.targetPence / 100).toFixed(2)}
         </span>
       </div>
+
+      <AddMoneyButton type="goal" id={goal.id} name={goal.name} />
 
       {/* Per-period contributions */}
       {goalDate && !achieved && contributionRows.length > 0 && (

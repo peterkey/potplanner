@@ -1,4 +1,4 @@
-import { addDays, addMonths } from 'date-fns'
+import { addDays, addMonths, startOfMonth } from 'date-fns'
 import { getBillOccurrences } from './bills'
 import type { Bill, PayFrequency } from './types'
 
@@ -86,6 +86,20 @@ export function getCurrentPayWindow(
   }
 
   return { windowStart, windowEnd }
+}
+
+/**
+ * When a pot last started afresh: the owner's last payday if they are paid
+ * monthly, otherwise the 1st of this month.
+ */
+export function getPotCycleStart(
+  ownerId: number | null,
+  incomes: Array<{ memberId: number | null; frequency: string; nextPayDate: Date }>,
+): Date {
+  const income = incomes.find((i) => ownerId !== null && i.memberId === ownerId)
+  return income?.frequency === 'monthly'
+    ? getCurrentPayWindow(income.nextPayDate, 'monthly').windowStart
+    : startOfMonth(new Date())
 }
 
 export function getWindowEnd(from: Date, frequency: PayFrequency): Date {

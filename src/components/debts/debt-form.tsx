@@ -157,6 +157,9 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
                 : ''
             }
           />
+          <p className="text-xs text-muted-foreground">
+            After each due date, a month&apos;s interest is added and the minimum payment is taken off the balance.
+          </p>
         </div>
 
         <div className="space-y-1">

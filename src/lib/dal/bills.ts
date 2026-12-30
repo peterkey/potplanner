@@ -1,6 +1,6 @@
 import 'server-only'
 import { db } from '@/lib/db'
-import { bills, billSplits, transferHistory, householdMembers } from '@/lib/db/schema'
+import { bills, billSplits, householdMembers } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import type { BillFrequency } from '@/lib/engine/types'
 
@@ -46,7 +46,7 @@ export async function createBill(
 ) {
   const [bill] = await db
     .insert(bills)
-    .values({ name, amountPence, frequency, potId, accountId, nextDueDate })
+    .values({ name, amountPence, frequency, potId, accountId, nextDueDate, dueDay: nextDueDate.getUTCDate() })
     .returning()
   if (splits.length > 0) {
     await db.insert(billSplits).values(
@@ -66,9 +66,14 @@ export async function updateBill(
   nextDueDate: Date,
   splits: Array<{ memberId: number; percentage: number }>
 ) {
+  const [existing] = await db.select().from(bills).where(eq(bills.id, id))
+  // An unchanged date keeps its original day, which may be the 31st shown as 28 Feb
+  const dueDay = existing?.nextDueDate.getTime() === nextDueDate.getTime() && existing.dueDay !== null
+    ? existing.dueDay
+    : nextDueDate.getUTCDate()
   const [bill] = await db
     .update(bills)
-    .set({ name, amountPence, frequency, potId, accountId, nextDueDate })
+    .set({ name, amountPence, frequency, potId, accountId, nextDueDate, dueDay })
     .where(eq(bills.id, id))
     .returning()
   await db.delete(billSplits).where(eq(billSplits.billId, id))

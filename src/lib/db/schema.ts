@@ -70,6 +70,8 @@ export const bills = pgTable('bills', {
   potId: integer('pot_id').references(() => pots.id),
   accountId: integer('account_id').references(() => accounts.id),
   nextDueDate: timestamp('next_due_date').notNull(),
+  // Day of the month the user chose, so a bill due on the 31st recovers after February
+  dueDay: integer('due_day'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
@@ -84,12 +86,19 @@ export const billSplits = pgTable('bill_splits', {
 // Append-only: rows are NEVER updated or deleted
 export const transferHistory = pgTable('transfer_history', {
   id: serial('id').primaryKey(),
-  sourceType: varchar('source_type', { length: 50 }).notNull(), // 'account' | 'pot' | 'external'
+  sourceType: varchar('source_type', { length: 50 }).notNull(), // 'account' | 'pot' | 'goal' | 'debt' | 'external'
   sourceId: integer('source_id'), // nullable
   destinationType: varchar('destination_type', { length: 50 }).notNull(),
   destinationId: integer('destination_id'), // nullable
   amountPence: integer('amount_pence').notNull(),
   description: text('description'), // nullable
+  // Null on entries recorded before these columns existed
+  kind: varchar('kind', { length: 20 }), // 'bill_payment' | 'debt_payment' | 'deposit' | 'reversal'
+  billId: integer('bill_id'), // no foreign key: history outlives the bill
+  previousDueDate: timestamp('previous_due_date'), // restored when a bill payment is undone
+  newDueDate: timestamp('new_due_date'),
+  principalPence: integer('principal_pence'), // how much a debt payment reduced the balance by
+  reversesId: integer('reverses_id').unique(), // the entry this one undoes; unique so it happens once
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
@@ -100,6 +109,7 @@ export const debts = pgTable('debts', {
   interestRate: integer('interest_rate').notNull(), // basis points (2500 = 25.00%)
   minimumPaymentPence: integer('minimum_payment_pence').notNull(),
   paymentDueDate: timestamp('payment_due_date'), // nullable — next payment due date
+  dueDay: integer('due_day'),
   accountId: integer('account_id').references(() => accounts.id),
   potId: integer('pot_id').references(() => pots.id),
   // Nullable for migration compatibility; forms enforce required at application layer

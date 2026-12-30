@@ -50,7 +50,7 @@ export default async function ForecastPage() {
             s.memberId !== null ? [{ memberId: s.memberId }] : [],
           ),
         }))}
-        debts={debtRows.map((d) => ({
+        debts={debtRows.filter((d) => d.balancePence > 0).map((d) => ({
           id: d.id,
           name: d.name,
           minimumPaymentPence: d.minimumPaymentPence,

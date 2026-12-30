@@ -276,7 +276,7 @@ function DebtRow({ debt, onEdit }: DebtRowProps) {
       <TableCell>{(debt.interestRate / 100).toFixed(2)}%</TableCell>
       <TableCell className="font-money">£{(debt.minimumPaymentPence / 100).toFixed(2)}</TableCell>
       <TableCell className="text-sm">
-        {debt.paymentDueDate
+        {debt.balancePence === 0 ? <Badge variant="success">Paid off</Badge> : debt.paymentDueDate
           ? new Date(debt.paymentDueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
           : <span className="text-muted-foreground">—</span>}
       </TableCell>
