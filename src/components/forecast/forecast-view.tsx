@@ -41,7 +41,6 @@ interface PotRow {
   id: number
   name: string
   allocatedPence: number
-  rollover: boolean
   accountId: number | null
 }
 
@@ -156,7 +155,7 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
       activeMemberId === null
         ? pots
         : pots.filter((p) => p.accountId === null || memberAccountIds!.has(p.accountId))
-    return filtered.map((p) => ({ id: p.id, name: p.name, allocatedPence: p.allocatedPence, rollover: p.rollover }))
+    return filtered.map((p) => ({ id: p.id, name: p.name, allocatedPence: p.allocatedPence }))
   }, [pots, activeMemberId, memberAccountIds])
 
   const { periods, forecastFrequency } = useMemo(() => {

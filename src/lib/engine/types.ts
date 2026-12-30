@@ -5,7 +5,6 @@ export interface Pot {
   id: number
   name: string
   allocatedPence: number
-  rollover: boolean
 }
 
 export interface Bill {

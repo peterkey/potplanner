@@ -4,7 +4,7 @@ import type { Bill, ForecastInput, ForecastMonth, Pot } from './types'
 
 // Test helpers
 function makePot(overrides?: Partial<Pot>): Pot {
-  return { id: 1, name: 'Test Pot', allocatedPence: 0, rollover: false, ...overrides }
+  return { id: 1, name: 'Test Pot', allocatedPence: 0, ...overrides }
 }
 
 function makeBill(overrides?: Partial<Bill>): Bill {

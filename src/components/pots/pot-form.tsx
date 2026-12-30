@@ -5,7 +5,6 @@ import { DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/compon
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { createPotAction, updatePotAction, type PotActionState } from '@/app/actions/pots'
 
@@ -15,7 +14,7 @@ interface Account {
 }
 
 interface PotFormProps {
-  pot?: { id: number; name: string; allocatedPence: number; rollover: boolean; accountId: number | null } | null
+  pot?: { id: number; name: string; allocatedPence: number; accountId: number | null } | null
   accounts: Account[]
   defaultAccountId?: number | null
   onClose: () => void
@@ -83,20 +82,6 @@ export function PotForm({ pot, accounts, defaultAccountId, onClose }: PotFormPro
             min="0"
             defaultValue={pot ? (pot.allocatedPence / 100).toFixed(2) : '0.00'}
           />
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="pot-rollover">Roll over unspent amount</Label>
-            <Switch
-              id="pot-rollover"
-              name="rollover"
-              defaultChecked={pot?.rollover ?? false}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            When enabled, unspent balance carries forward each month (v2 feature — saved but inactive)
-          </p>
         </div>
 
         {state.error && (

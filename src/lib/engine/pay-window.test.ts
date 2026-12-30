@@ -10,7 +10,7 @@ const bill = (o: Partial<Bill> = {}): Bill => ({
   nextDueDate: new Date(2027, 0, 28), ...o,
 })
 const pot = (o: Partial<Pot> = {}): Pot => ({
-  id: 1, name: 'Bills', allocatedPence: 50000, rollover: false, ...o,
+  id: 1, name: 'Bills', allocatedPence: 50000, ...o,
 })
 
 describe('getBillOccurrences - day-based bill due mid-window', () => {
@@ -83,11 +83,11 @@ describe('forecastPayPeriods - pots and their bills', () => {
     expect(p.potShortfallPence).toBe(2000)
   })
 
-  it('carries unspent pot money forward to later bills', () => {
+  it('starts every pot afresh each payday', () => {
     const periods = run([pot({ allocatedPence: 5000 })],
       [bill({ potId: 1, frequency: 'annual', amountPence: 15000, nextDueDate: new Date(2027, 2, 10) })], 4)
-    expect(periods.map((p) => p.potShortfallPence)).toEqual([0, 0, 0, 0])
-    expect(periods.map((p) => p.disposableIncomePence)).toEqual([195000, 195000, 195000, 195000])
+    expect(periods.map((p) => p.potShortfallPence)).toEqual([0, 0, 10000, 0])
+    expect(periods.map((p) => p.disposableIncomePence)).toEqual([195000, 195000, 185000, 195000])
   })
 
   it('accepts income that varies by period', () => {

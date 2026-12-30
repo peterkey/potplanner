@@ -11,7 +11,6 @@ export async function createPotAction(
 ): Promise<PotActionState> {
   const name = formData.get('name')?.toString().trim()
   const allocationPounds = formData.get('allocationPounds')?.toString()
-  const rollover = formData.get('rollover') === 'on'
   const accountIdStr = formData.get('accountId')?.toString()
 
   if (!name) return { error: 'Pot name is required' }
@@ -22,7 +21,7 @@ export async function createPotAction(
   const accountId = accountIdStr && accountIdStr !== '' && accountIdStr !== 'none' ? Number(accountIdStr) : null
 
   try {
-    await createPot(name, allocatedPence, rollover, accountId)
+    await createPot(name, allocatedPence, accountId)
     revalidatePath('/pots')
     revalidatePath('/accounts')
     return { success: true }
@@ -38,7 +37,6 @@ export async function updatePotAction(
   const id = Number(formData.get('id'))
   const name = formData.get('name')?.toString().trim()
   const allocationPounds = formData.get('allocationPounds')?.toString()
-  const rollover = formData.get('rollover') === 'on'
   const accountIdStr = formData.get('accountId')?.toString()
 
   if (!name) return { error: 'Pot name is required' }
@@ -50,7 +48,7 @@ export async function updatePotAction(
   const accountId = accountIdStr && accountIdStr !== '' && accountIdStr !== 'none' ? Number(accountIdStr) : null
 
   try {
-    await updatePot(id, name, allocatedPence, rollover, accountId)
+    await updatePot(id, name, allocatedPence, accountId)
     revalidatePath('/pots')
     revalidatePath('/accounts')
     return { success: true }

@@ -58,7 +58,7 @@ export const pots = pgTable('pots', {
   accountId: integer('account_id').references(() => accounts.id),
   name: varchar('name', { length: 255 }).notNull(),
   allocatedPence: integer('allocated_pence').notNull().default(0),
-  rollover: boolean('rollover').notNull().default(false), // v2-ready
+  rollover: boolean('rollover').notNull().default(false), // unused: pots reset every payday
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 

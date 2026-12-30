@@ -21,8 +21,8 @@ const PERIODS_PER_YEAR: Record<PayFrequency, number> = {
  * Pot allocations are prorated: monthly × 12 / periodsPerYear.
  *
  * Bills linked to a pot are paid from that pot, so only the allocation is
- * deducted, plus any amount the pot cannot cover. Pots start empty and unspent
- * money carries forward to later periods.
+ * deducted, plus any amount the pot cannot cover. Every pot starts afresh each
+ * pay period: unspent money never carries forward.
  */
 export function forecastPayPeriods(
   firstPeriodStart: Date,
@@ -42,7 +42,6 @@ export function forecastPayPeriods(
     pots.map((p) => [p.id, Math.round((p.allocatedPence * 12) / periodsPerYear)]),
   )
   const potAllocationsPence = [...potAllocations.values()].reduce((acc, v) => acc + v, 0)
-  const potBalances = new Map(pots.map((p) => [p.id, 0]))
 
   for (let i = 0; i < n; i++) {
     const nextStart = getWindowEnd(periodStart, frequency)
@@ -51,9 +50,7 @@ export function forecastPayPeriods(
     const incomePence =
       typeof incomePerPeriod === 'function' ? incomePerPeriod(periodStart, nextStart) : incomePerPeriod
 
-    for (const [potId, allocation] of potAllocations) {
-      potBalances.set(potId, potBalances.get(potId)! + allocation)
-    }
+    const potBalances = new Map(potAllocations)
     let directBillsPence = 0
 
     const billsDue: BillOccurrence[] = []
@@ -73,11 +70,8 @@ export function forecastPayPeriods(
     }
 
     let potShortfallPence = 0
-    for (const [potId, balance] of potBalances) {
-      if (balance < 0) {
-        potShortfallPence -= balance
-        potBalances.set(potId, 0)
-      }
+    for (const balance of potBalances.values()) {
+      if (balance < 0) potShortfallPence -= balance
     }
 
     const disposableIncomePence = new Decimal(incomePence)

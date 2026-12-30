@@ -20,7 +20,7 @@ import { BillLogo } from '@/components/bill-logo'
 
 interface AccountShare { memberId: number; memberName: string; defaultPercentage: number }
 interface Account { id: number; name: string; ownerId: number | null; ownerName: string | null; shares: AccountShare[] }
-interface Pot { id: number; name: string; allocatedPence: number; rollover: boolean; accountId: number | null }
+interface Pot { id: number; name: string; allocatedPence: number; accountId: number | null }
 interface Split { id: number; memberId: number; memberName: string; percentage: number }
 interface Bill { id: number; name: string; amountPence: number; frequency: string; potId: number | null; accountId: number | null; nextDueDate: Date; splits: Split[] }
 interface Debt { id: number; name: string; minimumPaymentPence: number; paymentDueDate: Date | null; accountId: number | null; potId: number | null }

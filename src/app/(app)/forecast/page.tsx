@@ -41,7 +41,6 @@ export default async function ForecastPage() {
           id: p.id,
           name: p.name,
           allocatedPence: p.allocatedPence,
-          rollover: p.rollover,
           accountId: p.accountId ?? null,
         }))}
         accounts={accounts.map((a) => ({

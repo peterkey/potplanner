@@ -23,7 +23,6 @@ interface Pot {
   id: number
   name: string
   allocatedPence: number
-  rollover: boolean
   accountId: number | null
   createdAt: Date
 }
@@ -55,7 +54,7 @@ export function PotList({ pots, accounts }: PotListProps) {
   const [incomePence, setIncomePence] = useState<number>(0)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [editingPot, setEditingPot] = useState<{
-    id: number; name: string; allocatedPence: number; rollover: boolean; accountId: number | null
+    id: number; name: string; allocatedPence: number; accountId: number | null
   } | null>(null)
   const [resetPending, setResetPending] = useState(false)
 
@@ -76,7 +75,7 @@ export function PotList({ pots, accounts }: PotListProps) {
   }, [pots, memberAccountIds])
 
   const enginePots: EnginePot[] = visiblePots.map((p) => ({
-    id: p.id, name: p.name, allocatedPence: p.allocatedPence, rollover: p.rollover,
+    id: p.id, name: p.name, allocatedPence: p.allocatedPence,
   }))
   const totalAllocatedPence = sumPotAllocations(enginePots)
   const validation = validatePotAllocations(incomePence, enginePots)
@@ -226,7 +225,7 @@ export function PotList({ pots, accounts }: PotListProps) {
               pot={pot}
               incomePence={incomePence}
               accent={POT_ACCENTS[i % POT_ACCENTS.length]}
-              onEdit={() => setEditingPot({ id: pot.id, name: pot.name, allocatedPence: pot.allocatedPence, rollover: pot.rollover, accountId: pot.accountId })}
+              onEdit={() => setEditingPot({ id: pot.id, name: pot.name, allocatedPence: pot.allocatedPence, accountId: pot.accountId })}
             />
           </motion.div>
         ))}
@@ -305,19 +304,11 @@ function PotCard({ pot, incomePence, accent, onEdit }: PotCardProps) {
         </AlertDialog>
       </div>
 
-      {/* Pot name + rollover */}
+      {/* Pot name */}
       <div className="flex items-center gap-2 mb-3 pr-14">
         <p className="t-h2" style={{ color: accent.text }}>
           {pot.name}
         </p>
-        {pot.rollover && (
-          <span
-            className="t-caption font-bold rounded-full px-2 py-0.5"
-            style={{ backgroundColor: `${accent.bar}22`, color: accent.text }}
-          >
-            Rollover
-          </span>
-        )}
       </div>
 
       <p className={`t-display font-money leading-none mb-0.5 ${isOver ? 'text-destructive' : 'text-foreground'}`}>
