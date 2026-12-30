@@ -21,6 +21,7 @@ interface Entry {
   createdAt: Date
   kind: string | null
   undone: boolean
+  color?: string
 }
 
 interface Props {
@@ -43,9 +44,9 @@ function route({ sourceName, destinationName }: Entry): string {
 
 function EntryIcon({ entry }: { entry: Entry }) {
   const Icon = entry.kind === 'deposit' ? ArrowDownToLine : entry.kind === 'reversal' ? Undo2 : null
-  if (!Icon) return <BillIcon name={entry.description ?? ''} />
+  if (!Icon) return <BillIcon name={entry.description ?? ''} color={entry.color} />
   return (
-    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground">
       <Icon className="size-[18px]" />
     </span>
   )
@@ -88,12 +89,12 @@ export function TransferHistoryList({ entries, spending, month }: Props) {
             <div className="min-w-0 flex-1 space-y-1.5 sm:max-w-44"><Label htmlFor="to-date">To</Label><Input id="to-date" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
             {(from || to) && <Button variant="ghost" className="h-11" onClick={() => { setFrom(''); setTo('') }}>Show all</Button>}
           </div>
-          {shown.length === 0 && <p className="rounded-2xl border border-dashed px-5 py-12 text-center text-sm text-muted-foreground">Nothing between these dates.</p>}
+          {shown.length === 0 && <p className="rounded-3xl bg-card px-5 py-12 text-center text-sm text-muted-foreground">Nothing between these dates.</p>}
           {[...days].map(([day, list]) => (
             <section key={day}>
               <h2 className="mb-2 text-sm font-medium text-muted-foreground">{dayLabel(list[0].createdAt)}</h2>
               <Panel>
-                <Rows className="border-t-0">
+                <Rows>
                   {list.map((entry) => (
                     <Row
                       key={entry.id}
@@ -116,7 +117,7 @@ export function TransferHistoryList({ entries, spending, month }: Props) {
         <aside>
           {spending.length > 0 && (
             <Panel title="Paid from pots" meta={month}>
-              <ul className="space-y-3.5 px-4 pb-5 text-sm sm:px-5">
+              <ul className="space-y-3.5 px-5 pb-5 text-sm sm:px-6">
                 {spending.map((s) => (
                   <li key={s.potId}>
                     <div className="mb-1.5 flex items-center gap-2.5">

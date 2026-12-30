@@ -7,7 +7,11 @@ import { useMember } from '@/lib/context/member-context'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog } from '@/components/ui/dialog'
-import { EmptyState, Meter, PageHeader } from '@/components/ui/page'
+import { NameIcon } from '@/components/bill-icon'
+import { FillTile } from '@/components/pots/fill-tile'
+import { Money } from '@/components/ui/money'
+import { potColorMap } from '@/lib/palette'
+import { EmptyState, PageHeader } from '@/components/ui/page'
 import { ItemActions } from '@/components/ui/item-actions'
 import { deleteSavingsGoalAction } from '@/app/actions/savings-goals'
 import { SavingsForm } from '@/components/savings/savings-form'
@@ -114,29 +118,36 @@ function GoalCard({ goal, pots, incomes, activeMemberId, onEdit }: {
   const pct = goal.targetPence > 0 ? Math.min(100, Math.floor((goal.savedPence / goal.targetPence) * 100)) : 0
   const goalDate = goal.goalDate ? new Date(goal.goalDate) : null
   const overdue = goalDate !== null && isPast(goalDate) && !achieved
-  const potName = pots.find((p) => p.id === goal.potId)?.name
+  const pot = pots.find((p) => p.id === goal.potId)
+  // A linked goal wears its pot's colour
+  const color = (pot && potColorMap(pots).get(pot.id)) ?? 'var(--success)'
   const contributors = activeMemberId ? goal.members.filter((m) => m.memberId === activeMemberId) : goal.members
 
   return (
-    <li className="flex flex-col rounded-2xl border bg-card p-4 sm:p-6">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold tracking-tight">{goal.name}</h2>
-          <p className="text-sm text-muted-foreground">
-            {[goalDate && `By ${format(goalDate, 'd MMM yyyy')}`, potName && `Linked to ${potName}`].filter(Boolean).join(' · ') || 'No date set'}
-          </p>
+    <li className="flex flex-col rounded-3xl bg-card">
+      <FillTile color={color} level={pct} className="h-56">
+        <div className="flex h-full flex-col justify-between p-5 sm:p-6">
+          <div className="flex items-start gap-2">
+            <NameIcon name={goal.name} fallback={Target} className="mt-0.5 size-6 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-xl leading-tight font-semibold">{goal.name}</h2>
+              <p className="text-sm">
+                {[goalDate && `By ${format(goalDate, 'd MMM yyyy')}`, pot && `Linked to ${pot.name}`].filter(Boolean).join(' · ') || 'No date set'}
+              </p>
+            </div>
+            {achieved && <Badge variant="success" className="bg-card">Reached</Badge>}
+            {overdue && <Badge variant="warning" className="bg-card">Date passed</Badge>}
+            <ItemActions name={goal.name} onEdit={onEdit} onDelete={() => deleteSavingsGoalAction(goal.id)} />
+          </div>
+          <div>
+            <p className="font-display text-4xl leading-none font-bold tracking-tight"><Money pence={goal.savedPence} /></p>
+            <p className="mt-1.5 text-sm">{pct}% of {money(goal.targetPence)}</p>
+          </div>
         </div>
-        {achieved && <Badge variant="success">Reached</Badge>}
-        {overdue && <Badge variant="warning">Date passed</Badge>}
-        <ItemActions name={goal.name} onEdit={onEdit} onDelete={() => deleteSavingsGoalAction(goal.id)} />
-      </div>
-
-      <p className="mt-6 text-3xl font-semibold tracking-tight">{money(goal.savedPence)}</p>
-      <p className="mt-0.5 mb-3 text-sm text-muted-foreground">{pct}% of {money(goal.targetPence)}</p>
-      <Meter value={pct} label={`${goal.name} progress`} />
-
+      </FillTile>
+      <div className="flex flex-1 flex-col gap-4 p-5 sm:px-6">
       {goalDate && !achieved && contributors.length > 0 && (
-        <dl className="mt-5 space-y-2 border-t pt-4 text-sm">
+        <dl className="space-y-2 text-sm">
           {contributors.map((c) => {
             const periods = getPeriodsUntilDate(goalDate, getMemberFrequency(c.memberId, incomes))
             return (
@@ -148,7 +159,8 @@ function GoalCard({ goal, pots, incomes, activeMemberId, onEdit }: {
           })}
         </dl>
       )}
-      <div className="mt-auto pt-5"><AddMoneyButton type="goal" id={goal.id} name={goal.name} /></div>
+        <div className="mt-auto"><AddMoneyButton type="goal" id={goal.id} name={goal.name} /></div>
+      </div>
     </li>
   )
 }

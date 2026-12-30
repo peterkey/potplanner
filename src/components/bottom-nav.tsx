@@ -21,14 +21,14 @@ interface Props { members: { id: number; name: string }[] }
 export function MobileHeader({ members }: Props) {
   const { activeMemberId, setActiveMemberId } = useMember()
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 md:hidden">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 px-4 md:hidden">
       <Link href="/"><Logo /></Link>
       {members.length > 0 && (
         <select
           aria-label="Whose money to show"
           value={activeMemberId ?? 'all'}
           onChange={(e) => setActiveMemberId(e.target.value === 'all' ? null : Number(e.target.value))}
-          className="h-10 max-w-36 rounded-lg border bg-background px-2 text-base"
+          className="h-10 max-w-36 rounded-full bg-card px-3 text-base"
         >
           <option value="all">Everyone</option>
           {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -43,11 +43,11 @@ export function BottomNav() {
   const [open, setOpen] = useState(false)
   const item = (active: boolean) => cn(
     'flex flex-1 flex-col items-center justify-center gap-1 text-xs',
-    active ? 'font-medium text-primary' : 'text-muted-foreground',
+    active ? 'font-semibold text-foreground' : 'text-muted-foreground',
   )
 
   return (
-    <nav className="shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav className="shrink-0 bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
       <div className="flex h-16">
         {PRIMARY.map(({ href, icon: Icon, label }) => {
           const active = isActivePath(pathname, href)
@@ -69,9 +69,9 @@ export function BottomNav() {
               {MORE.map(({ href, icon: Icon, label }) => (
                 <Link
                   key={href} href={href} onClick={() => setOpen(false)}
-                  className={cn('flex h-14 items-center gap-3 rounded-xl border px-4 text-base', isActivePath(pathname, href) && 'border-primary bg-accent')}
+                  className={cn('flex h-14 items-center gap-3 rounded-2xl bg-muted px-4 text-base font-medium', isActivePath(pathname, href) && 'bg-hero text-hero-foreground')}
                 >
-                  <Icon className="size-5 text-muted-foreground" />
+                  <Icon className="size-5" />
                   {label}
                 </Link>
               ))}

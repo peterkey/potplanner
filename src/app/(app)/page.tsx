@@ -1,4 +1,4 @@
-import { getPots } from '@/lib/dal/pots'
+import { getPotsWithActivity } from '@/lib/dal/pot-activity'
 import { getBillsWithSplits } from '@/lib/dal/bills'
 import { getDebts } from '@/lib/dal/debts'
 import { getAccountsWithShares } from '@/lib/dal/accounts'
@@ -8,13 +8,14 @@ import { DashboardView } from '@/components/dashboard/dashboard-view'
 import { PageTransition } from '@/components/page-transition'
 import { EmptyState, PageHeader } from '@/components/ui/page'
 import { Button } from '@/components/ui/button'
+import { getPotLeft } from '@/lib/engine/pots'
 import { Banknote } from 'lucide-react'
 import Link from 'next/link'
 
 export default async function DashboardPage() {
   const [accounts, pots, billsWithSplits, debts, incomes, goals] = await Promise.all([
     getAccountsWithShares(),
-    getPots(),
+    getPotsWithActivity(),
     getBillsWithSplits(),
     getDebts(),
     getIncomes(),
@@ -50,7 +51,7 @@ export default async function DashboardPage() {
         ...b,
         nextDueDate: new Date(b.nextDueDate).toISOString(),
       }))}
-      pots={pots.map((p) => ({ id: p.id, name: p.name, accountId: p.accountId ?? null }))}
+      pots={pots.map((p) => ({ id: p.id, name: p.name, accountId: p.accountId ?? null, leftPence: getPotLeft(p), totalPence: p.allocatedPence + p.addedPence }))}
       accounts={accounts.map((a) => ({
         id: a.id,
         name: a.name,

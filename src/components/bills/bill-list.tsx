@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { format } from 'date-fns'
+import { addDays, addMonths, differenceInCalendarDays, endOfMonth, format, isSameDay, startOfDay } from 'date-fns'
 import { Plus, Receipt } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -12,10 +12,13 @@ import { BillForm } from '@/components/bills/bill-form'
 import { BillIcon } from '@/components/bill-icon'
 import { MarkPaidButton } from '@/components/ledger/ledger-button'
 import { getUpcomingBills } from '@/lib/engine/upcoming'
-import { frequencyLabel, money, plural } from '@/lib/format'
+import { potColorMap } from '@/lib/palette'
+import { BillCalendar } from '@/components/bills/bill-calendar'
+import { frequencyLabel, money, plural, whenDue } from '@/lib/format'
 import { useMember } from '@/lib/context/member-context'
 
 const SOON_DAYS = 30
+const CALENDAR_MONTHS = 11
 
 interface Split {
   id: number
@@ -68,6 +71,7 @@ function getMemberAmount(bill: Bill, activeMemberId: number | null): number {
 }
 
 export function BillList({ bills, pots, accounts, members = [] }: BillListProps) {
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [editingBill, setEditingBill] = useState<Bill | null>(null)
   const { activeMemberId } = useMember()
@@ -100,14 +104,23 @@ export function BillList({ bills, pots, accounts, members = [] }: BillListProps)
   }, [bills, memberAccountIds, potAccountIdMap, activeMemberId])
 
   const today = new Date()
-  const upcoming = getUpcomingBills(visibleBills, today, SOON_DAYS)
-  const totalPence = upcoming.reduce((sum, u) => sum + getMemberAmount(u.bill, activeMemberId), 0)
-  const soonIds = new Set(upcoming.map((u) => u.bill.id))
-  const byDate = [...visibleBills].sort((a, b) => a.nextDueDate.getTime() - b.nextDueDate.getTime())
-  const groups = [
-    { title: `Due in the next ${SOON_DAYS} days`, bills: byDate.filter((b) => soonIds.has(b.id)) },
-    { title: 'Later', bills: byDate.filter((b) => !soonIds.has(b.id)) },
-  ].filter((g) => g.bills.length > 0)
+  const colors = potColorMap(pots)
+  const colorOf = (bill: Bill) => colors.get(bill.potId ?? -1) ?? 'var(--pot-other)'
+  const year = getUpcomingBills(visibleBills, today, differenceInCalendarDays(endOfMonth(addMonths(today, CALENDAR_MONTHS)), today))
+  const soonEnd = addDays(startOfDay(today), SOON_DAYS + 1)
+  const soon = year.filter((u) => u.dueDate < soonEnd)
+  const totalPence = soon.reduce((sum, u) => sum + getMemberAmount(u.bill, activeMemberId), 0)
+  const rows = selectedDay ? year.filter((u) => isSameDay(u.dueDate, selectedDay)) : year.filter((u) => u.isNext)
+  const groups = (selectedDay
+    ? [{ title: format(selectedDay, 'EEEE d MMMM'), rows }]
+    : [
+        { title: `Next ${SOON_DAYS} days`, rows: rows.filter((u) => u.dueDate < soonEnd) },
+        { title: 'Later', rows: rows.filter((u) => u.dueDate >= soonEnd) },
+        // A yearly bill can fall just past the end of the calendar
+        { title: 'More than a year away', rows: visibleBills.filter((b) => !year.some((u) => u.bill.id === b.id))
+          .map((bill) => ({ bill, dueDate: new Date(bill.nextDueDate), isNext: true, overdue: false })) },
+      ]
+  ).filter((g) => g.rows.length > 0)
 
   function sourceName(bill: Bill) {
     if (bill.potId !== null) return pots.find((p) => p.id === bill.potId)?.name
@@ -121,7 +134,7 @@ export function BillList({ bills, pots, accounts, members = [] }: BillListProps)
       <PageHeader
         title="Bills"
         description={visibleBills.length > 0
-          ? `${plural(upcoming.length, 'payment')} in the next ${SOON_DAYS} days, ${money(totalPence)} in total`
+          ? `${plural(soon.length, 'payment')} in the next ${SOON_DAYS} days, ${money(totalPence)} in total`
           : undefined}
         action={visibleBills.length > 0 && addButton}
       />
@@ -132,36 +145,58 @@ export function BillList({ bills, pots, accounts, members = [] }: BillListProps)
         </EmptyState>
       )}
 
-      <div className="space-y-6">
-        {groups.map((group) => (
-          <Panel key={group.title} title={group.title}>
-            <Rows>
-              {group.bills.map((bill) => {
-                const overdue = new Date(bill.nextDueDate) < new Date(today.getFullYear(), today.getMonth(), today.getDate())
-                return (
-                  <Row
-                    key={bill.id}
-                    icon={<BillIcon name={bill.name} />}
-                    title={bill.name}
-                    detail={[
-                      frequencyLabel(bill.frequency), sourceName(bill),
-                      ...bill.splits.map((s) => `${s.memberName} ${s.percentage}%`),
-                    ].filter(Boolean).join(' · ')}
-                    value={money(getMemberAmount(bill, activeMemberId))}
-                    valueDetail={<span className={overdue ? 'text-warning' : undefined}>{overdue && 'Was due '}{format(bill.nextDueDate, 'd MMM yyyy')}</span>}
-                    actions={
-                      <>
-                        <MarkPaidButton billId={bill.id} dueDate={bill.nextDueDate} />
-                        <ItemActions name={bill.name} onEdit={() => setEditingBill(bill)} onDelete={() => deleteBillAction(bill.id)} />
-                      </>
-                    }
-                  />
-                )
-              })}
-            </Rows>
-          </Panel>
-        ))}
-      </div>
+      {visibleBills.length > 0 && (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
+          <div className="lg:sticky lg:top-6 lg:order-2">
+            <BillCalendar
+              selected={selectedDay} onSelect={setSelectedDay} maxMonths={CALENDAR_MONTHS}
+              payments={year.map((u) => ({
+                id: u.bill.id, name: u.bill.name, dueDate: u.dueDate, color: colorOf(u.bill),
+                amountPence: getMemberAmount(u.bill, activeMemberId),
+              }))}
+            />
+          </div>
+          <div className="space-y-4 lg:space-y-6">
+            {groups.map((group) => (
+              <Panel
+                key={group.title} title={group.title}
+                action={selectedDay && <Button variant="outline" size="sm" onClick={() => setSelectedDay(null)}>Show all bills</Button>}
+              >
+                <Rows>
+                  {group.rows.map(({ bill, dueDate, isNext, overdue }) => (
+                    <Row
+                      key={`${bill.id}-${dueDate.getTime()}`}
+                      icon={<BillIcon name={bill.name} color={colorOf(bill)} />}
+                      title={bill.name}
+                      detail={[
+                        frequencyLabel(bill.frequency), sourceName(bill),
+                        ...bill.splits.map((s) => `${s.memberName} ${s.percentage}%`),
+                      ].filter(Boolean).join(' · ')}
+                      value={money(getMemberAmount(bill, activeMemberId))}
+                      valueDetail={
+                        <span className={overdue ? 'text-warning' : undefined} title={format(dueDate, 'd MMMM yyyy')}>
+                          {overdue ? `Was due ${format(dueDate, 'd MMM')}` : whenDue(dueDate, today)}
+                        </span>
+                      }
+                      actions={
+                        <>
+                          {isNext && <MarkPaidButton billId={bill.id} dueDate={bill.nextDueDate} />}
+                          <ItemActions name={bill.name} onEdit={() => setEditingBill(bill)} onDelete={() => deleteBillAction(bill.id)} />
+                        </>
+                      }
+                    />
+                  ))}
+                </Rows>
+              </Panel>
+            ))}
+            {selectedDay && groups.length === 0 && (
+              <Panel title={format(selectedDay, 'EEEE d MMMM')} action={<Button variant="outline" size="sm" onClick={() => setSelectedDay(null)}>Show all bills</Button>}>
+                <p className="px-5 pb-6 text-muted-foreground sm:px-6">Nothing left to pay.</p>
+              </Panel>
+            )}
+          </div>
+        </div>
+      )}
 
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
         <BillForm key={`new-${createDialogOpen}`} pots={pots} accounts={accounts} members={members} onClose={() => setCreateDialogOpen(false)} />

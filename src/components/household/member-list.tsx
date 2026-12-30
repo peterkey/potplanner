@@ -26,12 +26,13 @@ export function MemberList({ members }: { members: Member[] }) {
         </EmptyState>
       ) : (
         <Panel>
-          <Rows className="border-t-0">
+          <Rows>
             {members.map((member) => (
               <Row
                 key={member.id}
-                icon={<span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{member.name[0].toUpperCase()}</span>}
+                icon={<span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{member.name[0].toUpperCase()}</span>}
                 title={member.name}
+                inlineActions
                 actions={
                   <ItemActions
                     name={member.name}

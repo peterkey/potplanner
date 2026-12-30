@@ -1,13 +1,15 @@
+import { createElement } from 'react'
 import {
   Baby, Car, CreditCard, Dumbbell, GraduationCap, HeartPulse, House, Landmark, PawPrint, Receipt,
-  Shield, ShoppingBasket, Smartphone, Tv, Wifi, Droplets, Zap, type LucideIcon,
+  Shield, ShoppingBasket, Smartphone, Tv, Wifi, Droplets, Zap, Gift, PartyPopper, PiggyBank, Plane, type LucideIcon,
 } from 'lucide-react'
 
 // First match wins, so "car insurance" is a car and "water rates" is water
 const ICONS: [RegExp, LucideIcon][] = [
   [/council|tax|licen[cs]e/, Landmark],
   [/\b(car|petrol|fuel|parking|mot|train|bus)\b/, Car],
-  [/rent|mortgage/, House],
+  [/holiday|travel|flight|trip/, Plane],
+  [/rent|mortgage|\bhome\b|\bhouse\b/, House],
   [/water/, Droplets],
   [/energy|electric|\bgas\b|octopus|edf|e\.on|heating/, Zap],
   [/broadband|internet|wi-?fi|fibre/, Wifi],
@@ -19,17 +21,30 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/school|course|tuition/, GraduationCap],
   [/dentist|health|doctor|prescription/, HeartPulse],
   [/\b(pet|vet|dog|cat)\b/, PawPrint],
+  [/\bfun\b|going out|leisure/, PartyPopper],
+  [/gift|christmas|xmas|birthday/, Gift],
+  [/saving|emergency|rainy/, PiggyBank],
   [/insurance/, Shield],
   [/card|loan|finance|klarna/, CreditCard],
 ]
 
-/** Picked from the name on this device. Bill names are never sent anywhere. */
-export function BillIcon({ name }: { name: string }) {
+/** Picked from the name on this device. Names are never sent anywhere. */
+export function NameIcon({ name, fallback = Receipt, className }: { name: string; fallback?: LucideIcon; className?: string }) {
   const lower = name.toLowerCase()
-  const Icon = ICONS.find(([pattern]) => pattern.test(lower))?.[1] ?? Receipt
+  return createElement(ICONS.find(([pattern]) => pattern.test(lower))?.[1] ?? fallback, { className })
+}
+
+/** `color` is the pot that pays for it, so a bill and its pot match. */
+export function BillIcon({ name, color = 'var(--pot-other)' }: { name: string; color?: string }) {
   return (
-    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-      <Icon className="size-[18px]" />
+    <span
+      aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full"
+      style={{
+        background: `color-mix(in oklab, ${color} 22%, var(--card))`,
+        color: `color-mix(in oklab, ${color} 55%, var(--foreground))`,
+      }}
+    >
+      <NameIcon name={name} className="size-5" />
     </span>
   )
 }

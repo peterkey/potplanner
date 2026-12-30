@@ -7,11 +7,13 @@ import { getIncomeInWindow } from '@/lib/engine/income'
 import { getPeriodsUntilDate, getSavingsContributionPerPeriod } from '@/lib/engine/savings'
 import { potColorMap } from '@/lib/palette'
 import { getUpcomingBills } from '@/lib/engine/upcoming'
-import { money, plural } from '@/lib/format'
-import { format, startOfMonth, subDays } from 'date-fns'
+import { money, plural, whenDue } from '@/lib/format'
+import { addDays, differenceInCalendarDays, format, isSameDay, startOfMonth, subDays } from 'date-fns'
 import { ArrowRight, Banknote, CalendarCheck } from 'lucide-react'
 import Link from 'next/link'
 import { BillIcon } from '@/components/bill-icon'
+import { PotTile } from '@/components/pots/pot-tile'
+import { Money } from '@/components/ui/money'
 import { MarkPaidButton } from '@/components/ledger/ledger-button'
 import { Dot, EmptyState, Meter, PageHeader, Panel, Row, Rows } from '@/components/ui/page'
 
@@ -60,6 +62,8 @@ interface PotRow {
   id: number
   name: string
   accountId: number | null
+  leftPence: number
+  totalPence: number
 }
 
 interface AccountRow {
@@ -248,6 +252,16 @@ export function DashboardView({ billsWithSplits, pots, accounts, debts, incomes,
     },
   ].filter((t) => t.totalPence > 0)
 
+  const visiblePots = pots.filter((p) =>
+    memberAccountIds === null || p.accountId === null || memberAccountIds.has(p.accountId))
+  const perDay = Math.floor(remaining / differenceInCalendarDays(windowEnd, windowStart))
+  const nextPayday = visibleIncomes
+    .map((i) => getCurrentPayWindow(new Date(i.nextPayDate), i.frequency as PayFrequency).windowEnd)
+    .reduce((soonest, d) => (d < soonest ? d : soonest))
+  const strip = Array.from({ length: UPCOMING_DAYS }, (_, i) => addDays(today, i))
+  const potOf = new Map(billsWithSplits.map((b) => [b.id, b.potId]))
+  const billColor = (id: number) => colors.get(potOf.get(id) ?? -1)
+
   return (
     <>
       <PageHeader
@@ -257,61 +271,85 @@ export function DashboardView({ billsWithSplits, pots, accounts, debts, incomes,
           : `${format(windowStart, 'd MMM')} → ${format(subDays(windowEnd, 1), 'd MMM yyyy')}`}
       />
 
-      <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-        <section className="flex flex-col justify-between gap-8 rounded-2xl bg-hero p-5 text-hero-foreground sm:p-7 lg:col-span-2">
+      <section className="grid gap-6 rounded-[2rem] bg-hero p-3 text-hero-foreground lg:grid-cols-[1fr_minmax(0,26rem)]">
+        <div className="flex flex-col justify-between gap-6 px-3 pt-4 sm:p-5">
+          <h2 className="text-lg font-medium">{remaining < 0 ? 'Short by' : 'Left after bills'}</h2>
           <div>
-            <p className="text-hero-muted">{remaining < 0 ? 'Short by' : 'Left after bills'}</p>
-            <p className="mt-1 text-4xl font-semibold tracking-tight sm:text-6xl">{money(Math.abs(remaining))}</p>
+            <p className="font-display text-6xl leading-none font-bold tracking-tight sm:text-8xl"><Money pence={Math.abs(remaining)} /></p>
+            <p className="mt-4 text-hero-muted">
+              {perDay > 0 && <>About {money(perDay)} a day. </>}
+              Next payday {whenDue(nextPayday, today).replace(/^[IT]/, (c) => c.toLowerCase())}.
+            </p>
           </div>
-          <dl className="grid grid-cols-2 gap-4 border-t border-white/15 pt-5">
-            <div>
-              <dt className="text-sm text-hero-muted">Pay</dt>
-              <dd className="mt-0.5 text-lg font-semibold sm:text-xl">{money(payPence)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-hero-muted">Bills and debts</dt>
-              <dd className="mt-0.5 text-lg font-semibold sm:text-xl">{money(allocation.totalNeededPence)}</dd>
-            </div>
+        </div>
+
+        <div className="rounded-3xl bg-card p-5 text-card-foreground">
+          <dl className="flex justify-between gap-4">
+            <div><dt className="text-sm text-muted-foreground">Pay</dt><dd className="font-display text-xl font-semibold">{money(payPence)}</dd></div>
+            <div className="text-right"><dt className="text-sm text-muted-foreground">Bills and debts</dt><dd className="font-display text-xl font-semibold">{money(allocation.totalNeededPence)}</dd></div>
           </dl>
-        </section>
-
-        <Panel title="Where it goes" className="flex flex-col">
-          <div className="flex-1 px-4 pb-5 sm:px-5">
-            <div className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-              {segments.map((x) => (
-                <div key={x.key} title={`${x.label}: ${money(x.pence)}`} style={{ width: `${(x.pence / barTotal) * 100}%`, background: x.color }} />
-              ))}
-            </div>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              {segments.map((x) => (
-                <li key={x.key} className="flex items-center gap-2.5">
-                  <Dot color={x.color} />
-                  <span className="min-w-0 flex-1 truncate">{x.label}</span>
-                  <span className="font-medium">{money(x.pence)}</span>
-                </li>
-              ))}
-              {segments.length === 0 && <li className="text-muted-foreground">No bills this period.</li>}
-            </ul>
+          <div className="mt-4 flex h-5 gap-0.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+            {segments.map((x) => (
+              <div key={x.key} title={`${x.label}: ${money(x.pence)}`} style={{ width: `${(x.pence / barTotal) * 100}%`, background: x.color }} />
+            ))}
           </div>
-        </Panel>
+          <ul className="mt-4 space-y-2 text-sm">
+            {segments.map((x) => (
+              <li key={x.key} className="flex items-center gap-2.5">
+                <Dot color={x.color} />
+                <span className="min-w-0 flex-1 truncate">{x.label}</span>
+                <span className="font-semibold">{money(x.pence)}</span>
+              </li>
+            ))}
+            {segments.length === 0 && <li className="text-muted-foreground">No bills this period.</li>}
+          </ul>
+        </div>
+      </section>
 
-        <div className="min-w-0 space-y-4 lg:col-span-2 lg:space-y-6">
-        <Panel
-          title="Due in the next two weeks"
-          action={<SeeAll href="/bills">All bills</SeeAll>}
-        >
+      {visiblePots.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-3 flex items-baseline justify-between gap-4 px-1">
+            <h2 className="text-xl font-semibold tracking-tight">Pots</h2>
+            <SeeAll href="/pots">All pots</SeeAll>
+          </div>
+          <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:px-0">
+            {visiblePots.map((pot) => (
+              <li key={pot.id} className="w-40 shrink-0 snap-start scroll-ml-4 sm:w-auto">
+                <Link href="/pots" className="block rounded-3xl"><PotTile {...pot} color={colors.get(pot.id)!} className="h-40" /></Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="mt-10 grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6">
+        <Panel title="Coming up" action={<SeeAll href="/bills">All bills</SeeAll>}>
+          <ol className="grid grid-cols-7 gap-y-3 px-3 pt-1 pb-3 sm:grid-cols-14 sm:px-5" aria-hidden>
+            {strip.map((day, i) => {
+              const due = upcoming.filter((u) => isSameDay(u.dueDate, day))
+              return (
+                <li key={i} className="flex flex-col items-center gap-1 text-sm">
+                  <span className="text-xs text-muted-foreground">{format(day, 'EEEEE')}</span>
+                  <span className={`flex size-8 items-center justify-center rounded-full font-semibold ${i === 0 ? 'bg-primary text-primary-foreground' : due.length > 0 ? 'bg-secondary' : 'font-normal text-muted-foreground'}`}>{format(day, 'd')}</span>
+                  <span className="flex h-2 gap-0.5">
+                    {due.slice(0, 3).map((u) => <span key={u.bill.id} className="size-2 rounded-full" style={{ background: billColor(u.bill.id) ?? 'var(--pot-other)' }} />)}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
           {upcoming.length === 0 ? (
-            <p className="flex items-center gap-3 border-t px-4 py-8 text-sm text-muted-foreground sm:px-5">
-              <CalendarCheck className="size-5" /> Nothing due.
+            <p className="flex items-center gap-3 px-5 pt-2 pb-7 text-muted-foreground sm:px-6">
+              <CalendarCheck className="size-5" /> Nothing due in the next two weeks.
             </p>
           ) : (
             <Rows>
               {upcoming.slice(0, MAX_UPCOMING).map(({ bill, dueDate, isNext, overdue }) => (
                 <Row
                   key={`${bill.id}-${dueDate.getTime()}`}
-                  icon={<BillIcon name={bill.name} />}
+                  icon={<BillIcon name={bill.name} color={billColor(bill.id)} />}
                   title={bill.name}
-                  detail={<span className={overdue ? 'text-warning' : undefined}>{overdue ? 'Was due' : 'Due'} {format(dueDate, 'EEE d MMM')}</span>}
+                  detail={<span className={overdue ? 'text-warning' : undefined}>{overdue && 'Was due '}{overdue ? format(dueDate, 'EEE d MMM') : whenDue(dueDate, today)}</span>}
                   value={money(shares.get(bill.id)!)}
                   actions={isNext ? <MarkPaidButton billId={bill.id} dueDate={bill.nextDueDate} /> : undefined}
                 />
@@ -319,58 +357,49 @@ export function DashboardView({ billsWithSplits, pots, accounts, debts, incomes,
             </Rows>
           )}
           {upcoming.length > MAX_UPCOMING && (
-            <p className="border-t px-4 py-3 text-sm text-muted-foreground sm:px-5">
-              {plural(upcoming.length - MAX_UPCOMING, 'more payment')} due
-            </p>
+            <p className="px-5 pb-5 text-sm text-muted-foreground sm:px-6">{plural(upcoming.length - MAX_UPCOMING, 'more payment')} due</p>
           )}
         </Panel>
 
-        {transfers.length > 0 && (
-          <Panel title="What each account needs" meta="Enough to cover every bill this period">
-            <div className="grid border-t md:grid-cols-2 md:divide-x">
-              {transfers.map((t) => (
-                <div key={t.key} className="border-b px-4 py-4 last:border-b-0 sm:px-5 md:border-b-0">
-                  <div className="flex justify-between gap-3 text-sm font-semibold">
-                    <span className="truncate">{t.name}</span>
-                    <span>{money(t.totalPence)}</span>
-                  </div>
-                  <ul className="mt-3 space-y-2 text-sm">
-                    {t.pots.filter((p) => p.totalPence > 0).map((p) => (
-                      <li key={p.potId} className="flex items-center gap-2.5">
-                        <Dot color={colors.get(p.potId)!} />
-                        <span className="min-w-0 flex-1 truncate">{p.potName}</span>
-                        <span>{money(p.totalPence)}</span>
-                      </li>
-                    ))}
-                    {t.bills.map((b) => (
-                      <li key={`${b.billId}-${b.dueDate.getTime()}`} className="flex items-center gap-2.5">
-                        <Dot color="var(--pot-other)" />
-                        <span className="min-w-0 flex-1 truncate">{b.name}</span>
-                        <span>{money(b.amountPence)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        )}
-        </div>
-
         <div className="space-y-4 lg:space-y-6">
+          {transfers.length > 0 && (
+            <Panel title="Move on payday" meta="What each account needs to cover its bills">
+              <ul className="space-y-5 px-5 pt-1 pb-6 sm:px-6">
+                {transfers.map((t) => (
+                  <li key={t.key}>
+                    <div className="flex justify-between gap-3 font-semibold">
+                      <span className="truncate">{t.name}</span>
+                      <span>{money(t.totalPence)}</span>
+                    </div>
+                    <ul className="mt-1.5 space-y-1 text-sm text-muted-foreground">
+                      {[
+                        ...t.pots.filter((p) => p.totalPence > 0).map((p) => ({ key: `p${p.potId}`, name: p.potName, pence: p.totalPence, color: colors.get(p.potId)! })),
+                        ...t.bills.map((b) => ({ key: `b${b.billId}-${b.dueDate.getTime()}`, name: b.name, pence: b.amountPence, color: 'var(--pot-other)' })),
+                      ].map((x) => (
+                        <li key={x.key} className="flex items-center gap-2.5">
+                          <Dot color={x.color} />
+                          <span className="min-w-0 flex-1 truncate">{x.name}</span>
+                          <span>{money(x.pence)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
           {savingsCommitments.length > 0 && (
-            <Panel title="Savings" meta="To put aside this period" action={<SeeAll href="/savings">Goals</SeeAll>}>
-              <ul className="space-y-4 px-4 pb-5 sm:px-5">
+            <Panel title="Saving for" action={<SeeAll href="/savings">Goals</SeeAll>}>
+              <ul className="space-y-5 px-5 pt-1 pb-6 sm:px-6">
                 {savingsCommitments.map((goal) => {
                   const { savedPence, targetPence } = savingsGoals.find((g) => g.id === goal.id)!
                   return (
                     <li key={goal.id}>
-                      <div className="mb-2 flex justify-between gap-3 text-sm">
-                        <span className="truncate font-medium">{goal.name}</span>
-                        <span className="font-semibold">{money(goal.perPeriodPence)}</span>
-                      </div>
-                      <Meter value={(savedPence / targetPence) * 100} label={`${goal.name} progress`} />
-                      <p className="mt-1.5 text-sm text-muted-foreground">{money(savedPence)} of {money(targetPence)}</p>
+                      <p className="mb-2 flex justify-between gap-3 font-semibold">
+                        <span className="truncate">{goal.name}</span><span>{money(savedPence)}</span>
+                      </p>
+                      <Meter value={(savedPence / targetPence) * 100} label={`${goal.name} progress`} color="var(--success)" />
+                      <p className="mt-2 text-sm text-muted-foreground">Put aside {money(goal.perPeriodPence)} this period to reach {money(targetPence)}</p>
                     </li>
                   )
                 })}
@@ -378,13 +407,13 @@ export function DashboardView({ billsWithSplits, pots, accounts, debts, incomes,
             </Panel>
           )}
           {totalDebtPence > 0 && (
-            <Panel title="Debts" meta={`${money(totalDebtPence)} owed`} action={<SeeAll href="/debts">Plan</SeeAll>}>
-              <Rows>
-                {visibleDebts.map((d) => (
-                  <Row key={d.id} title={d.name} detail={`${(d.interestRate / 100).toFixed(1)}% interest`} value={money(d.balancePence)} />
-                ))}
-              </Rows>
-            </Panel>
+            <Link href="/debts" className="flex items-center justify-between gap-4 rounded-3xl bg-card px-5 py-5 hover:bg-muted sm:px-6">
+              <span>
+                <span className="block text-sm text-muted-foreground">Owed on {plural(visibleDebts.length, 'debt')}</span>
+                <span className="font-display text-2xl font-semibold"><Money pence={totalDebtPence} /></span>
+              </span>
+              <ArrowRight className="size-5" />
+            </Link>
           )}
         </div>
       </div>

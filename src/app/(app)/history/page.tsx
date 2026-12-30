@@ -26,7 +26,10 @@ export default async function HistoryPage() {
 
   return (
     <PageTransition>
-        <TransferHistoryList entries={entries} spending={spending} month={month} />
+      <TransferHistoryList
+        entries={entries.map((e) => ({ ...e, color: e.sourceType === 'pot' && e.sourceId !== null ? colors.get(e.sourceId) : undefined }))}
+        spending={spending} month={month}
+      />
     </PageTransition>
   )
 }

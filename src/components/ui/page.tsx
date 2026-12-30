@@ -13,7 +13,7 @@ export function PageHeader({ title, description, action }: {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 sm:mb-8">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
         {description && <p className="mt-1.5 text-sm text-muted-foreground sm:text-base">{description}</p>}
       </div>
       {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
@@ -29,11 +29,11 @@ export function Panel({ title, meta, action, children, className }: {
   className?: string
 }) {
   return (
-    <section className={cn('min-w-0 overflow-hidden rounded-2xl border bg-card', className)}>
+    <section className={cn('min-w-0 overflow-hidden rounded-3xl bg-card', className)}>
       {(title || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-5 pb-3 sm:px-6">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+            <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
             {meta && <p className="mt-0.5 text-sm text-muted-foreground">{meta}</p>}
           </div>
           {action}
@@ -45,34 +45,36 @@ export function Panel({ title, meta, action, children, className }: {
 }
 
 export function Rows({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <ul className={cn('divide-y border-t', className)}>{children}</ul>
+  return <ul className={cn('py-1.5', className)}>{children}</ul>
 }
 
 /** One line of a list. On a phone the actions drop below the text. */
-export function Row({ icon, title, detail, value, valueDetail, actions, muted }: {
+export function Row({ icon, title, detail, value, valueDetail, actions, inlineActions, muted }: {
   icon?: React.ReactNode
   title: React.ReactNode
   detail?: React.ReactNode
   value?: React.ReactNode
   valueDetail?: React.ReactNode
   actions?: React.ReactNode
+  /** Keep the actions beside the text on a phone: for a single small button */
+  inlineActions?: boolean
   muted?: boolean
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5 sm:flex-nowrap sm:px-6">
       {icon}
       <div className={cn('min-w-0 flex-1', muted && 'opacity-60')}>
-        <p className="truncate text-sm font-medium">{title}</p>
+        <p className="truncate text-base font-semibold">{title}</p>
         {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
       </div>
       {value !== undefined && (
         <div className={cn('shrink-0 text-right', muted && 'opacity-60')}>
-          <p className="text-sm font-semibold">{value}</p>
+          <p className="text-base font-semibold">{value}</p>
           {valueDetail && <p className="text-sm text-muted-foreground">{valueDetail}</p>}
         </div>
       )}
       {actions && (
-        <div className={cn('flex items-center gap-1', value !== undefined && 'max-sm:w-full', value !== undefined && icon && 'max-sm:pl-12')}>
+        <div className={cn('flex items-center gap-1', !inlineActions && 'max-sm:w-full', !inlineActions && icon && 'max-sm:pl-13')}>
           {actions}
         </div>
       )}
@@ -89,7 +91,7 @@ export function Stat({ label, value, detail, tone }: {
   return (
     <div className="min-w-0">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={cn('mt-1 text-xl font-semibold tracking-tight sm:text-2xl', tone && 'text-destructive')}>{value}</p>
+      <p className={cn('mt-0.5 font-display text-2xl font-semibold tracking-tight sm:text-3xl', tone && 'text-destructive')}>{value}</p>
       {detail && <p className="mt-0.5 text-sm text-muted-foreground">{detail}</p>}
     </div>
   )
@@ -104,7 +106,7 @@ export function Meter({ value, label, color = 'var(--primary)' }: { value: numbe
   return (
     <div
       role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}
-      className="h-2 overflow-hidden rounded-full bg-secondary"
+      className="h-3 overflow-hidden rounded-full bg-secondary"
     >
       <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
     </div>
@@ -118,11 +120,11 @@ export function EmptyState({ icon: Icon, title, children, action }: {
   action?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed px-6 py-16 text-center">
-      <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+    <div className="flex flex-col items-center rounded-3xl bg-card px-6 py-16 text-center">
+      <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-hero text-hero-foreground">
         <Icon className="size-5" />
       </div>
-      <h2 className="text-base font-semibold">{title}</h2>
+      <h2 className="text-xl font-semibold">{title}</h2>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">{children}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>

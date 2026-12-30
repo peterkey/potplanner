@@ -202,7 +202,7 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
     <>
       <PageHeader title="Forecast" description="What should be left from each pay over the next year" />
 
-      <Panel className="mb-6 p-4 sm:p-6">
+      <Panel className="mb-6 p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-3">
           <Stat label="Left over in a year" value={money(yearLeft)} tone={yearLeft < 0 ? 'negative' : undefined} />
           <Stat label="A typical period" value={money(Math.round(yearLeft / periods.length))} />
@@ -225,8 +225,8 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
                 className={cn('group flex h-full min-w-0 flex-1 flex-col justify-end gap-0.5 rounded-t-md', openIndex === i ? 'bg-accent' : 'hover:bg-muted')}
               >
                 {over > 0
-                  ? <span className="mx-auto w-full max-w-10 rounded-t bg-destructive" style={{ height: `${(over / scale) * 100}%` }} />
-                  : <span className="mx-auto w-full max-w-10 rounded-t bg-primary" style={{ height: `${(p.disposableIncomePence / scale) * 100}%` }} />}
+                  ? <span className="mx-auto w-full max-w-10 rounded-t-lg bg-destructive" style={{ height: `${(over / scale) * 100}%` }} />
+                  : <span className="mx-auto w-full max-w-10 rounded-t-lg bg-primary" style={{ height: `${(p.disposableIncomePence / scale) * 100}%` }} />}
                 <span className="mx-auto w-full max-w-10 bg-muted-foreground/35" style={{ height: `${((out - over) / scale) * 100}%` }} />
               </button>
             )
@@ -247,7 +247,7 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
       </Panel>
 
       <Panel>
-        <ul className="divide-y">
+        <ul className="py-2">
           {periods.map((p, i) => {
             const open = openIndex === i
             const lines = [
@@ -259,7 +259,7 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
               <li key={i}>
                 <button
                   type="button" aria-expanded={open} onClick={() => setOpenIndex(open ? null : i)}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm hover:bg-muted sm:px-5"
+                  className="flex w-full items-center gap-3 px-5 py-3.5 text-left text-sm hover:bg-muted sm:px-6"
                 >
                   <span className="min-w-0 flex-1 font-medium">{periodLabel(p.periodStart, p.periodEnd)}</span>
                   <span className="hidden text-muted-foreground sm:block">{money(p.incomePence)} pay</span>
@@ -267,7 +267,7 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
                   <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
                 </button>
                 {open && (
-                  <div className="grid gap-6 border-t bg-muted px-4 py-5 text-sm sm:grid-cols-2 sm:px-5">
+                  <div className="grid gap-6 bg-muted px-5 py-5 text-sm sm:grid-cols-2 sm:px-6">
                     <div>
                       <h3 className="mb-2 font-semibold">How it adds up</h3>
                       <dl className="space-y-1.5">

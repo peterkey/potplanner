@@ -61,15 +61,16 @@ export function IncomeList({ incomes, members }: Props) {
         </EmptyState>
       ) : (
         <Panel>
-          <Rows className="border-t-0">
+          <Rows>
             {visibleIncomes.map((income) => (
               <Row
                 key={income.id}
-                icon={<span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Banknote className="size-[18px]" /></span>}
+                icon={<span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><Banknote className="size-[18px]" /></span>}
                 title={income.name}
                 detail={[income.memberName, frequencyLabel(income.frequency)].filter(Boolean).join(' · ')}
                 value={money(income.amountPence)}
                 valueDetail={`Payday ${format(income.nextPayDate, 'd MMM')}`}
+                inlineActions
                 actions={<ItemActions name={income.name} onEdit={() => setEditing(income)} onDelete={async () => { await deleteIncomeAction(income.id); return {} }} />}
               />
             ))}

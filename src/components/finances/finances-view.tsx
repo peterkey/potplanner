@@ -70,7 +70,7 @@ export function FinancesView({ accounts, pots, bills, debts, members }: Props) {
   const billRow = (bill: Bill) => (
     <Row
       key={`bill-${bill.id}`}
-      icon={<BillIcon name={bill.name} />}
+      icon={<BillIcon name={bill.name} color={colors.get(bill.potId ?? -1)} />}
       title={bill.name}
       detail={`${frequencyLabel(bill.frequency)} · next ${format(bill.nextDueDate, 'd MMM yyyy')}`}
       value={money(getMemberBillAmount(bill, activeMemberId))}
@@ -89,18 +89,21 @@ export function FinancesView({ accounts, pots, bills, debts, members }: Props) {
   const debtRow = (debt: Debt) => (
     <Row
       key={`debt-${debt.id}`}
-      icon={<span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive"><CreditCard className="size-[18px]" /></span>}
+      icon={<span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive"><CreditCard className="size-[18px]" /></span>}
       title={debt.name}
       detail={`Minimum payment${debt.paymentDueDate ? ` · next ${format(debt.paymentDueDate, 'd MMM yyyy')}` : ''}`}
       value={money(debt.minimumPaymentPence)}
     />
   )
   const potSection = (pot: Pot) => (
-    <div key={pot.id} className="border-t">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted px-4 py-2 sm:px-5">
+    <div key={pot.id}>
+      <div
+        className="mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-3 py-1.5 sm:px-4"
+        style={{ background: `color-mix(in oklab, ${colors.get(pot.id)} 16%, var(--card))` }}
+      >
         <Dot color={colors.get(pot.id)!} />
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">
-          {pot.name} <span className="font-normal text-muted-foreground">{money(pot.allocatedPence)} a month</span>
+        <h3 className="min-w-0 flex-1 truncate text-lg font-semibold">
+          {pot.name} <span className="font-sans text-sm font-normal">{money(pot.allocatedPence)} a month</span>
         </h3>
         <div className="flex items-center gap-1 max-sm:w-full">
           <AddMoneyButton type="pot" id={pot.id} name={pot.name} />
@@ -162,13 +165,13 @@ export function FinancesView({ accounts, pots, bills, debts, members }: Props) {
             >
               {accountPots.map(potSection)}
               {directBills.length + directDebts.length > 0 && (
-                <div className="border-t">
-                  <h3 className="bg-muted px-4 py-3 text-sm font-semibold sm:px-5">Not in a pot</h3>
+                <div>
+                  <h3 className="mx-2 rounded-2xl bg-muted px-3 py-2.5 text-lg font-semibold sm:px-4">Not in a pot</h3>
                   <Rows>{directBills.map(billRow)}{directDebts.map(debtRow)}</Rows>
                 </div>
               )}
               {accountPots.length + directBills.length + directDebts.length === 0 && (
-                <p className="border-t px-4 py-6 text-sm text-muted-foreground sm:px-5">No pots or bills yet.</p>
+                <p className="px-5 pb-6 text-sm text-muted-foreground sm:px-6">No pots or bills yet.</p>
               )}
             </Panel>
           )

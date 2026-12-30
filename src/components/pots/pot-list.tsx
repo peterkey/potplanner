@@ -9,15 +9,16 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Dialog } from '@/components/ui/dialog'
-import { Dot, EmptyState, PageHeader, Panel, Stat } from '@/components/ui/page'
+import { EmptyState, PageHeader, Panel, Stat } from '@/components/ui/page'
 import { ItemActions } from '@/components/ui/item-actions'
 import { useMember } from '@/lib/context/member-context'
 import { deletePotAction, resetPotAllocationsAction } from '@/app/actions/pots'
 import { AddMoneyButton } from '@/components/ledger/add-money-button'
+import { PotTile } from '@/components/pots/pot-tile'
 import { PotForm } from '@/components/pots/pot-form'
 import { getIncomeInWindow } from '@/lib/engine/income'
 import { getWindowEnd } from '@/lib/engine/paycheck'
-import { sumPotAllocations } from '@/lib/engine/pots'
+import { getPotLeft, sumPotAllocations } from '@/lib/engine/pots'
 import type { PayFrequency } from '@/lib/engine/types'
 import { money, plural } from '@/lib/format'
 import { potColorMap } from '@/lib/palette'
@@ -95,37 +96,32 @@ export function PotList({ pots, accounts, incomes }: PotListProps) {
         </EmptyState>
       ) : (
         <>
-          <Panel className="mb-6 p-4 sm:p-5">
+          <Panel className="mb-6 p-5 sm:p-6">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               <Stat label="In pots each month" value={money(allocatedPence)} />
               <Stat label={`Pay in ${format(monthStart, 'MMMM')}`} value={money(incomePence)} />
               <Stat label={leftPence < 0 ? 'More than your pay by' : 'Not in a pot'} value={money(Math.abs(leftPence))} tone={leftPence < 0 ? 'negative' : undefined} />
             </div>
-            <div className="mt-5 flex h-3 gap-0.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+            <div className="mt-5 flex h-5 gap-0.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
               {visiblePots.filter((p) => p.allocatedPence > 0).map((p) => (
                 <div key={p.id} title={`${p.name}: ${money(p.allocatedPence)}`} style={{ width: `${(p.allocatedPence / barTotal) * 100}%`, background: colors.get(p.id) }} />
               ))}
             </div>
           </Panel>
 
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {visiblePots.map((pot) => (
-              <li key={pot.id} className="flex flex-col rounded-2xl border bg-card p-4 sm:p-5">
-                <div className="flex items-center gap-2.5">
-                  <Dot color={colors.get(pot.id)!} />
-                  <h2 className="min-w-0 flex-1 truncate font-semibold">{pot.name}</h2>
-                  <ItemActions name={pot.name} onEdit={() => setEditingPot(pot)} onDelete={() => deletePotAction(pot.id)} />
-                </div>
-                <p className="mt-3 text-3xl font-semibold tracking-tight">{money(pot.allocatedPence)}</p>
-                <p className="text-sm text-muted-foreground">
-                  a month{pot.accountId !== null && `, from ${accounts.find((a) => a.id === pot.accountId)?.name ?? 'an account'}`}
-                </p>
-                <dl className="mt-5 grid grid-cols-2 gap-3 border-t pt-4 text-sm">
-                  <div><dt className="text-muted-foreground">Paid out</dt><dd className="font-medium">{money(pot.paidPence)}</dd></div>
-                  <div><dt className="text-muted-foreground">Added</dt><dd className="font-medium">{money(pot.addedPence)}</dd></div>
-                </dl>
-                <div className="mt-4 flex items-center justify-between gap-3">
-                  <p className="text-sm text-muted-foreground">Since {format(pot.cycleStart, 'd MMM')}</p>
+              <li key={pot.id} className="rounded-3xl bg-card">
+                <PotTile
+                  name={pot.name} color={colors.get(pot.id)!} className="h-52"
+                  leftPence={getPotLeft(pot)} totalPence={pot.allocatedPence + pot.addedPence}
+                  menu={<ItemActions name={pot.name} onEdit={() => setEditingPot(pot)} onDelete={() => deletePotAction(pot.id)} />}
+                />
+                <div className="flex items-center justify-between gap-3 p-4 sm:px-5">
+                  <p className="text-sm text-muted-foreground">
+                    <span className="block font-semibold text-foreground">{money(pot.paidPence)} paid out</span>
+                    since {format(pot.cycleStart, 'd MMM')}{pot.addedPence > 0 && `, ${money(pot.addedPence)} added`}
+                  </p>
                   <AddMoneyButton type="pot" id={pot.id} name={pot.name} />
                 </div>
               </li>
