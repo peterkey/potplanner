@@ -90,6 +90,36 @@ describe('forecastPayPeriods - pots and their bills', () => {
     expect(periods.map((p) => p.disposableIncomePence)).toEqual([195000, 195000, 185000, 195000])
   })
 
+  describe.each(['weekly', 'biweekly', 'four_weekly'] as const)('%s pay', (frequency) => {
+    const n = { weekly: 52, biweekly: 26, four_weekly: 13 }[frequency]
+    const year = (amountPence: number) =>
+      forecastPayPeriods(new Date(2027, 0, 1), frequency, 200000, [pot()], [bill({ potId: 1, amountPence })], n)
+
+    it('treats a monthly bill as covered when the monthly pot covers it', () => {
+      expect(year(50000).every((p) => p.potShortfallPence === 0)).toBe(true)
+    })
+
+    it('deducts only the monthly overspend', () => {
+      const total = year(60000).reduce((sum, p) => sum + p.potShortfallPence, 0)
+      expect(total).toBe(12 * 10000)
+    })
+  })
+
+  it('does not carry unspent money into the next month for 4-weekly pay', () => {
+    const periods = forecastPayPeriods(new Date(2027, 0, 1), 'four_weekly', 200000,
+      [pot({ allocatedPence: 5000 })],
+      [bill({ potId: 1, frequency: 'annual', amountPence: 15000, nextDueDate: new Date(2027, 2, 10) })], 13)
+    expect(periods.reduce((sum, p) => sum + p.potShortfallPence, 0)).toBe(10000)
+  })
+
+  it('resets on payday, not the 1st, for monthly pay', () => {
+    // 28 Jan - 27 Feb holds five weekly bills, 28 Feb - 27 Mar holds four
+    const periods = forecastPayPeriods(new Date(2027, 0, 28), 'monthly', 200000,
+      [pot({ allocatedPence: 4000 })],
+      [bill({ potId: 1, frequency: 'weekly', amountPence: 1000, nextDueDate: new Date(2027, 0, 30) })], 2)
+    expect(periods.map((p) => p.potShortfallPence)).toEqual([1000, 0])
+  })
+
   it('accepts income that varies by period', () => {
     const periods = forecastPayPeriods(new Date(2027, 0, 1), 'monthly',
       (start) => (start.getMonth() === 0 ? 100 : 200), [], [], 2)
