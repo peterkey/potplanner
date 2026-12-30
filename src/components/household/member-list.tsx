@@ -1,124 +1,57 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Users } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { Dialog } from '@/components/ui/dialog'
+import { EmptyState, PageHeader, Panel, Row, Rows } from '@/components/ui/page'
+import { ItemActions } from '@/components/ui/item-actions'
 import { MemberForm } from '@/components/household/member-form'
 import { deleteMemberAction } from '@/app/actions/household-members'
 
-interface Member {
-  id: number
-  name: string
-  createdAt: Date
-}
+interface Member { id: number; name: string; createdAt: Date }
 
-interface MemberListProps {
-  members: Member[]
-}
-
-export function MemberList({ members }: MemberListProps) {
+export function MemberList({ members }: { members: Member[] }) {
   const [createOpen, setCreateOpen] = useState(false)
-  const [editingMember, setEditingMember] = useState<Member | null>(null)
+  const [editing, setEditing] = useState<Member | null>(null)
+  const addButton = <Button onClick={() => setCreateOpen(true)}><Plus /> Add person</Button>
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Household</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {members.length} member{members.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <Button size="sm" onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Add member
-        </Button>
-      </div>
+    <>
+      <PageHeader title="Household" description="The people who share this budget" action={members.length > 0 && addButton} />
 
       {members.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-20 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-card border border-border">
-            <Users className="h-5 w-5 text-muted-foreground" />
-          </div>
-          <h2 className="text-sm font-semibold mb-1">No household members yet</h2>
-          <p className="text-xs text-muted-foreground mb-5 max-w-xs">
-            Add the people you share bills with. You can then assign them a share of each bill.
-          </p>
-          <Button variant="outline" size="sm" onClick={() => setCreateOpen(true)}>
-            Add first member
-          </Button>
-        </div>
+        <EmptyState icon={Users} title="No one here yet" action={addButton}>
+          Add everyone who shares the bills, then split each bill between them.
+        </EmptyState>
       ) : (
-        <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
-          {members.map((member) => (
-            <MemberRow
-              key={member.id}
-              member={member}
-              onEdit={() => setEditingMember(member)}
-            />
-          ))}
-        </div>
+        <Panel>
+          <Rows className="border-t-0">
+            {members.map((member) => (
+              <Row
+                key={member.id}
+                icon={<span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{member.name[0].toUpperCase()}</span>}
+                title={member.name}
+                actions={
+                  <ItemActions
+                    name={member.name}
+                    warning="Someone with accounts, income, debts or bill splits cannot be deleted until those are moved or removed."
+                    onEdit={() => setEditing(member)}
+                    onDelete={() => deleteMemberAction(member.id)}
+                  />
+                }
+              />
+            ))}
+          </Rows>
+        </Panel>
       )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <MemberForm onClose={() => setCreateOpen(false)} />
+        <MemberForm key={`new-${createOpen}`} onClose={() => setCreateOpen(false)} />
       </Dialog>
-
-      <Dialog open={editingMember !== null} onOpenChange={(o) => !o && setEditingMember(null)}>
-        <MemberForm member={editingMember} onClose={() => setEditingMember(null)} />
+      <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+        <MemberForm key={editing?.id ?? 'none'} member={editing} onClose={() => setEditing(null)} />
       </Dialog>
-    </div>
-  )
-}
-
-function MemberRow({ member, onEdit }: { member: Member; onEdit: () => void }) {
-  const [pending, setPending] = useState(false)
-
-  async function handleDelete() {
-    setPending(true)
-    await deleteMemberAction(member.id)
-    setPending(false)
-  }
-
-  return (
-    <div className="flex items-center justify-between px-5 py-3.5 bg-card hover:bg-muted/30 transition-colors">
-      <div className="flex items-center gap-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold text-sm select-none">
-          {member.name[0].toUpperCase()}
-        </div>
-        <span className="text-sm font-medium">{member.name}</span>
-      </div>
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" aria-label={`Edit ${member.name}`} onClick={onEdit}>
-          <Pencil className="h-4 w-4" />
-        </Button>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="ghost" size="icon" className="text-destructive" aria-label={`Delete ${member.name}`}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Remove {member.name}?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This removes them from your household. Existing bill splits that reference their name are not affected.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Keep</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={handleDelete} disabled={pending}>
-                {pending ? 'Removing...' : 'Remove'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    </div>
+    </>
   )
 }

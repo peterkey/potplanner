@@ -1,9 +1,13 @@
 'use client'
 
-import { useState, useMemo, Fragment } from 'react'
-import { format, isSameMonth, isSameYear, startOfMonth } from 'date-fns'
-import { ChevronDown } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useMemo, useState } from 'react'
+import { format, isSameMonth, isSameYear, startOfMonth, subDays } from 'date-fns'
+import { ChartNoAxesColumn, ChevronDown } from 'lucide-react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { EmptyState, PageHeader, Panel, Stat } from '@/components/ui/page'
+import { money } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { useMember } from '@/lib/context/member-context'
 import { forecastPayPeriods } from '@/lib/engine/forecast'
 import { getIncomeInWindow } from '@/lib/engine/income'
@@ -68,27 +72,17 @@ interface Props {
   debts: DebtRow[]
 }
 
-function pence(n: number) {
-  const abs = Math.abs(n) / 100
-  return `${n < 0 ? '-' : ''}£${abs.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-}
-
-function periodLabel(startIso: string, endIso: string): string {
-  const start = new Date(startIso)
-  // periodEnd is the exclusive start of the next window — display one day before
-  const end = new Date(new Date(endIso).getTime() - 86400000)
-
-  if (isSameMonth(start, end) && isSameYear(start, end)) {
-    return `${format(start, 'd')}–${format(end, 'd MMM yyyy')}`
-  }
-  if (isSameYear(start, end)) {
-    return `${format(start, 'd MMM')} – ${format(end, 'd MMM yyyy')}`
-  }
-  return `${format(start, 'd MMM yyyy')} – ${format(end, 'd MMM yyyy')}`
+/** `end` is the start of the next period, so the label stops a day earlier. */
+function periodLabel(start: Date, end: Date): string {
+  const last = subDays(end, 1)
+  if (start.getDate() === 1 && isSameMonth(start, last)) return format(start, 'MMMM yyyy')
+  return isSameYear(start, last)
+    ? `${format(start, 'd MMM')} – ${format(last, 'd MMM yyyy')}`
+    : `${format(start, 'd MMM yyyy')} – ${format(last, 'd MMM yyyy')}`
 }
 
 export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }: Props) {
-  const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [openIndex, setOpenIndex] = useState<number | null>(null)
   const { activeMemberId } = useMember()
 
   const memberAccountIds = useMemo(() => {
@@ -138,7 +132,7 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
       const nextDueDate = debt.paymentDueDate ? new Date(debt.paymentDueDate) : today
       return [{
         id: -(debt.id),
-        name: `${debt.name} (min. payment)`,
+        name: `${debt.name} payment`,
         amountPence: debt.minimumPaymentPence,
         frequency: 'monthly' as BillFrequency,
         potId: debt.potId,
@@ -158,9 +152,9 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
     return filtered.map((p) => ({ id: p.id, name: p.name, allocatedPence: p.allocatedPence }))
   }, [pots, activeMemberId, memberAccountIds])
 
-  const { periods, forecastFrequency } = useMemo(() => {
+  const periods = useMemo(() => {
     if (visibleIncomes.length === 0) {
-      return { periods: [], forecastFrequency: 'monthly' as PayFrequency }
+      return []
     }
 
     // All members: 12 calendar months. One member: a year of their pay periods.
@@ -175,7 +169,7 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
       frequency: i.frequency as PayFrequency,
       nextPayDate: new Date(i.nextPayDate),
     }))
-    const result = forecastPayPeriods(
+    return forecastPayPeriods(
       firstPeriodStart,
       freq,
       (start, end) => getIncomeInWindow(sources, start, end),
@@ -183,155 +177,123 @@ export function ForecastView({ incomes, billsWithSplits, pots, accounts, debts }
       engineBills,
       PERIODS_PER_YEAR[freq],
     )
-
-    return { periods: result, forecastFrequency: freq }
   }, [visibleIncomes, enginePots, engineBills, activeMemberId])
 
-  const serializedPeriods = useMemo(
-    () =>
-      periods.map((p) => ({
-        ...p,
-        periodStart: p.periodStart.toISOString(),
-        periodEnd: p.periodEnd.toISOString(),
-        billsDue: p.billsDue.map((b) => ({ ...b, dueDate: b.dueDate.toISOString() })),
-      })),
-    [periods],
-  )
-
-  const freqLabel: Record<PayFrequency, string> = {
-    weekly: 'weekly',
-    biweekly: 'fortnightly',
-    four_weekly: '4-weekly',
-    monthly: 'monthly',
-  }
-
-  if (visibleIncomes.length === 0) {
+  if (periods.length === 0) {
     return (
-      <div className="space-y-8">
-        <div>
-          <h1 className="t-h1">12-Month Forecast</h1>
-        </div>
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <p className="text-muted-foreground text-sm">
-            {activeMemberId !== null ? 'No income found for this member.' : 'No income set up yet.'}
-          </p>
-          {activeMemberId === null && (
-            <a href="/pay" className="mt-3 text-sm text-primary hover:underline">
-              Set up income →
-            </a>
-          )}
-        </div>
-      </div>
+      <>
+        <PageHeader title="Forecast" />
+        <EmptyState
+          icon={ChartNoAxesColumn}
+          title={activeMemberId !== null ? 'No income for this member' : 'Add your income first'}
+          action={<Button asChild><Link href="/pay">Add income</Link></Button>}
+        >
+          The forecast needs to know what comes in before it can show what is left.
+        </EmptyState>
+      </>
     )
   }
 
+  const yearLeft = periods.reduce((sum, p) => sum + p.disposableIncomePence, 0)
+  const tightest = periods.reduce((min, p) => (p.disposableIncomePence < min.disposableIncomePence ? p : min))
+  const scale = Math.max(...periods.map((p) => Math.max(p.incomePence, p.incomePence - p.disposableIncomePence)), 1)
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="t-h1">12-Month Forecast</h1>
-        <p className="t-body text-muted-foreground mt-1">
-          {serializedPeriods.length} {freqLabel[forecastFrequency]} pay periods · projected cash flow
-        </p>
-      </div>
+    <>
+      <PageHeader title="Forecast" description="What should be left from each pay over the next year" />
 
-      <Card className="elevation-1 overflow-hidden">
-        <CardHeader className="pb-0">
-          <CardTitle className="t-h2">Pay Period Overview</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0 mt-3">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/40">
-                  <th className="text-left px-2 sm:px-4 py-2.5 font-medium text-muted-foreground">Period</th>
-                  <th className="hidden sm:table-cell text-right px-4 py-2.5 font-medium text-muted-foreground">Pay</th>
-                  <th className="hidden sm:table-cell text-right px-4 py-2.5 font-medium text-muted-foreground">Bills</th>
-                  <th className="text-right px-2 sm:px-4 py-2.5 font-medium text-muted-foreground">Disposable</th>
-                  <th className="w-8 px-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {serializedPeriods.map((p, i) => {
-                  const key = `${i}`
-                  const isExpanded = expandedKey === key
-                  const disposableNeg = p.disposableIncomePence < 0
+      <Panel className="mb-6 p-4 sm:p-6">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat label="Left over in a year" value={money(yearLeft)} tone={yearLeft < 0 ? 'negative' : undefined} />
+          <Stat label="A typical period" value={money(Math.round(yearLeft / periods.length))} />
+          <Stat
+            label="Tightest period" value={money(tightest.disposableIncomePence)}
+            detail={periodLabel(tightest.periodStart, tightest.periodEnd)}
+            tone={tightest.disposableIncomePence < 0 ? 'negative' : undefined}
+          />
+        </div>
 
-                  return (
-                    <Fragment key={key}>
-                      <tr
-                        className="border-b hover:bg-muted/30 cursor-pointer transition-colors"
-                        onClick={() => setExpandedKey(isExpanded ? null : key)}
-                      >
-                        <td className="px-2 sm:px-4 py-2.5 font-medium">
-                          {periodLabel(p.periodStart, p.periodEnd)}
-                        </td>
-                        <td className="hidden sm:table-cell px-4 py-2.5 text-right tabular-nums font-money">{pence(p.incomePence)}</td>
-                        <td className="hidden sm:table-cell px-4 py-2.5 text-right tabular-nums text-muted-foreground font-money">
-                          {p.totalBillsPence > 0 ? `-${pence(p.totalBillsPence)}` : '—'}
-                        </td>
-                        <td
-                          className={`px-2 sm:px-4 py-2.5 text-right tabular-nums font-medium font-money ${
-                            disposableNeg ? 'text-destructive' : 'text-[var(--color-success)]'
-                          }`}
-                        >
-                          {pence(p.disposableIncomePence)}
-                        </td>
-                        <td className="px-2 py-2.5 text-center">
-                          <ChevronDown
-                            className={`h-4 w-4 text-muted-foreground transition-transform duration-150 ${
-                              isExpanded ? 'rotate-180' : ''
-                            }`}
-                          />
-                        </td>
-                      </tr>
-                      {isExpanded && (
-                        <tr key={`${key}-detail`} className="bg-muted/20">
-                          <td colSpan={5} className="px-6 py-3">
-                            {p.billsDue.length === 0 ? (
-                              <p className="text-sm text-muted-foreground">No bills due this period.</p>
-                            ) : (
-                              <div className="space-y-1.5">
-                                {[...p.billsDue]
-                                  .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-                                  .map((bill, j) => (
-                                    <div key={j} className="flex items-center justify-between text-sm">
-                                      <span>
-                                        {bill.name}
-                                        <span className="text-muted-foreground ml-2">
-                                          {format(new Date(bill.dueDate), 'd MMM')}
-                                        </span>
-                                      </span>
-                                      <span className="tabular-nums font-money">{pence(bill.amountPence)}</span>
-                                    </div>
-                                  ))}
-                              </div>
-                            )}
-                            {p.potAllocationsPence > 0 && (
-                              <div className="mt-3 pt-3 border-t space-y-1.5 text-sm">
-                                {[
-                                  { label: 'Pay', value: p.incomePence },
-                                  { label: 'Set aside in pots', value: -p.potAllocationsPence },
-                                  { label: 'Bills not covered by pots', value: -(p.directBillsPence + p.potShortfallPence) },
-                                  { label: 'Disposable', value: p.disposableIncomePence },
-                                ].map(({ label, value }) => (
-                                  <div key={label} className="flex items-center justify-between">
-                                    <span className="text-muted-foreground">{label}</span>
-                                    <span className="tabular-nums font-money">{pence(value)}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        <div className="mt-8 flex h-48 items-end gap-0.5 border-b sm:h-56 sm:gap-2">
+          {periods.map((p, i) => {
+            const out = p.incomePence - p.disposableIncomePence
+            const over = Math.max(0, -p.disposableIncomePence)
+            const label = `${periodLabel(p.periodStart, p.periodEnd)}: ${money(out)} going out, ${money(p.disposableIncomePence)} left over`
+            return (
+              <button
+                key={i} type="button" title={label} aria-label={label} aria-pressed={openIndex === i}
+                onClick={() => setOpenIndex(openIndex === i ? null : i)}
+                className={cn('group flex h-full min-w-0 flex-1 flex-col justify-end gap-0.5 rounded-t-md', openIndex === i ? 'bg-accent' : 'hover:bg-muted')}
+              >
+                {over > 0
+                  ? <span className="mx-auto w-full max-w-10 rounded-t bg-destructive" style={{ height: `${(over / scale) * 100}%` }} />
+                  : <span className="mx-auto w-full max-w-10 rounded-t bg-primary" style={{ height: `${(p.disposableIncomePence / scale) * 100}%` }} />}
+                <span className="mx-auto w-full max-w-10 bg-muted-foreground/35" style={{ height: `${((out - over) / scale) * 100}%` }} />
+              </button>
+            )
+          })}
+        </div>
+        <div className="mt-2 flex gap-0.5 text-xs text-muted-foreground sm:gap-2" aria-hidden>
+          {periods.map((p, i) => (
+            <span key={i} className="min-w-0 flex-1 text-center">
+              {(periods.length <= 13 || i % Math.ceil(periods.length / 12) === 0) && format(p.periodStart, periods.length <= 13 ? 'MMM' : 'MMMMM')}
+            </span>
+          ))}
+        </div>
+        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+          <li className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-primary" /> Left over</li>
+          <li className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-muted-foreground/35" /> Pots, bills and debts</li>
+          {periods.some((p) => p.disposableIncomePence < 0) && <li className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-destructive" /> More than your pay</li>}
+        </ul>
+      </Panel>
+
+      <Panel>
+        <ul className="divide-y">
+          {periods.map((p, i) => {
+            const open = openIndex === i
+            const lines = [
+              { label: 'Pay', value: p.incomePence },
+              { label: 'Set aside in pots', value: -p.potAllocationsPence },
+              { label: 'Bills not covered by pots', value: -(p.directBillsPence + p.potShortfallPence) },
+            ].filter((l) => l.value !== 0)
+            return (
+              <li key={i}>
+                <button
+                  type="button" aria-expanded={open} onClick={() => setOpenIndex(open ? null : i)}
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm hover:bg-muted sm:px-5"
+                >
+                  <span className="min-w-0 flex-1 font-medium">{periodLabel(p.periodStart, p.periodEnd)}</span>
+                  <span className="hidden text-muted-foreground sm:block">{money(p.incomePence)} pay</span>
+                  <span className={cn('w-28 text-right font-semibold', p.disposableIncomePence < 0 && 'text-destructive')}>{money(p.disposableIncomePence)}</span>
+                  <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
+                </button>
+                {open && (
+                  <div className="grid gap-6 border-t bg-muted px-4 py-5 text-sm sm:grid-cols-2 sm:px-5">
+                    <div>
+                      <h3 className="mb-2 font-semibold">How it adds up</h3>
+                      <dl className="space-y-1.5">
+                        {lines.map((l) => <div key={l.label} className="flex justify-between gap-3"><dt className="text-muted-foreground">{l.label}</dt><dd>{money(l.value)}</dd></div>)}
+                        <div className="flex justify-between gap-3 border-t pt-1.5 font-semibold"><dt>Left over</dt><dd>{money(p.disposableIncomePence)}</dd></div>
+                      </dl>
+                    </div>
+                    <div>
+                      <h3 className="mb-2 font-semibold">Bills due</h3>
+                      {p.billsDue.length === 0 && <p className="text-muted-foreground">None.</p>}
+                      <ul className="space-y-1.5">
+                        {[...p.billsDue].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime()).map((b, j) => (
+                          <li key={j} className="flex justify-between gap-3">
+                            <span className="min-w-0 truncate">{b.name} <span className="text-muted-foreground">{format(b.dueDate, 'd MMM')}</span></span>
+                            <span>{money(b.amountPence)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </Panel>
+    </>
   )
 }

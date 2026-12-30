@@ -1,36 +1,20 @@
 'use client'
 
 import { useState } from 'react'
+import { format } from 'date-fns'
+import { CreditCard, Plus } from 'lucide-react'
 import { useMember } from '@/lib/context/member-context'
-import { Plus, Pencil, Trash2, TrendingDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog } from '@/components/ui/dialog'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { Separator } from '@/components/ui/separator'
+import { EmptyState, PageHeader, Panel, Row, Rows, Stat } from '@/components/ui/page'
+import { ItemActions } from '@/components/ui/item-actions'
 import { deleteDebtAction } from '@/app/actions/debts'
 import { DebtForm } from '@/components/debts/debt-form'
 import { calculateAvalanche, calculateSnowball } from '@/lib/engine/debt'
 import type { DebtInput, DebtPayoffPlan } from '@/lib/engine/debt'
+import { money } from '@/lib/format'
 
 interface Account { id: number; name: string }
 interface Pot { id: number; name: string; accountId: number | null }
@@ -56,268 +40,132 @@ interface DebtListProps {
   members: Member[]
 }
 
-function PayoffTimeline({ plan }: { plan: DebtPayoffPlan }) {
-  if (plan.totalMonths === 0) {
-    return <p className="text-sm text-muted-foreground">No debts to calculate.</p>
-  }
+function duration(totalMonths: number): string {
+  const years = Math.floor(totalMonths / 12)
+  const months = totalMonths % 12
+  return [years > 0 && `${years} yr`, months > 0 && `${months} mo`].filter(Boolean).join(' ')
+}
 
-  const years = Math.floor(plan.totalMonths / 12)
-  const months = plan.totalMonths % 12
-
+function PlanPanel({ title, meta, plan, debtCount }: {
+  title: string; meta?: string; plan: DebtPayoffPlan; debtCount: number
+}) {
+  const clears = plan.payoffOrder.length === debtCount
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-4 text-sm">
-        <div>
-          <span className="text-muted-foreground">Payoff time: </span>
-          <span className="font-semibold">
-            {years > 0 ? `${years}y ` : ''}{months > 0 ? `${months}m` : years > 0 ? '' : '0m'}
-          </span>
-        </div>
-        <div>
-          <span className="text-muted-foreground">Total interest: </span>
-          <span className="font-semibold text-destructive">
-            £{(plan.totalInterestPence / 100).toFixed(2)}
-          </span>
-        </div>
+    <Panel title={title} meta={meta}>
+      <div className="grid grid-cols-2 gap-4 px-4 pb-4 sm:px-5">
+        <Stat label="Debt free in" value={clears ? duration(plan.totalMonths) : 'Never'} />
+        <Stat label="Interest to pay" value={clears ? money(plan.totalInterestPence) : 'Keeps growing'} />
       </div>
-
-      {plan.payoffOrder.length > 0 && (
-        <div className="text-sm">
-          <span className="text-muted-foreground">Payoff order: </span>
-          {plan.payoffOrder.map((name, i) => (
-            <span key={i}>
-              <Badge variant="secondary" className="mr-1">{i + 1}. {name}</Badge>
-            </span>
-          ))}
-        </div>
+      {clears ? (
+        <p className="px-4 pb-4 text-sm sm:px-5">
+          <span className="text-muted-foreground">Clears </span>{plan.payoffOrder.join(', then ')}
+        </p>
+      ) : (
+        <p className="px-4 pb-4 text-sm text-destructive sm:px-5">The minimum payments do not cover the interest. Paying more is the only way to clear this.</p>
       )}
-
-      <div className="max-h-64 overflow-y-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-xs">Month</TableHead>
-              <TableHead className="text-xs">Debt</TableHead>
-              <TableHead className="text-xs">Payment</TableHead>
-              <TableHead className="text-xs">Interest</TableHead>
-              <TableHead className="text-xs">Remaining</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {plan.timeline.map((row, i) => (
-              <TableRow key={i} className={row.remainingBalancePence === 0 ? 'bg-green-50 dark:bg-green-950/20' : ''}>
-                <TableCell className="text-xs py-1">{row.month}</TableCell>
-                <TableCell className="text-xs py-1">{row.debtName}</TableCell>
-                <TableCell className="text-xs py-1">£{(row.paymentPence / 100).toFixed(2)}</TableCell>
-                <TableCell className="text-xs py-1 text-destructive">£{(row.interestPence / 100).toFixed(2)}</TableCell>
-                <TableCell className="text-xs py-1">
-                  {row.remainingBalancePence === 0 ? (
-                    <Badge variant="success" className="text-xs">Paid off!</Badge>
-                  ) : (
-                    `£${(row.remainingBalancePence / 100).toFixed(2)}`
-                  )}
-                </TableCell>
+      <details className="border-t">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-primary sm:px-5">Month by month</summary>
+        <div className="max-h-80 overflow-y-auto border-t px-2 sm:px-3">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Month</TableHead><TableHead>Debt</TableHead>
+                <TableHead className="text-right">Payment</TableHead><TableHead className="text-right">Left</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
+            </TableHeader>
+            <TableBody>
+              {plan.timeline.slice(0, 240).map((row) => (
+                <TableRow key={`${row.month}-${row.debtId}`}>
+                  <TableCell>{row.month}</TableCell>
+                  <TableCell>{row.debtName}</TableCell>
+                  <TableCell className="text-right">{money(row.paymentPence)}</TableCell>
+                  <TableCell className="text-right">
+                    {row.remainingBalancePence === 0 ? <Badge variant="success">Paid off</Badge> : money(row.remainingBalancePence)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {plan.timeline.length > 240 && <p className="p-3 text-sm text-muted-foreground">Showing the first 240 payments.</p>}
+        </div>
+      </details>
+    </Panel>
   )
 }
 
 export function DebtList({ debts, accounts, pots, members }: DebtListProps) {
   const { activeMemberId } = useMember()
+  const [createOpen, setCreateOpen] = useState(false)
+  const [editing, setEditing] = useState<Debt | null>(null)
+
   const visibleDebts = activeMemberId ? debts.filter((d) => d.memberId === activeMemberId) : debts
+  const owed: DebtInput[] = visibleDebts.filter((d) => d.balancePence > 0)
+  const totalPence = owed.reduce((sum, d) => sum + d.balancePence, 0)
+  const monthlyPence = owed.reduce((sum, d) => sum + d.minimumPaymentPence, 0)
+  const avalanche = calculateAvalanche(owed)
+  const snowball = calculateSnowball(owed)
+  const samePlan = avalanche.totalInterestPence === snowball.totalInterestPence
+    && avalanche.payoffOrder.join() === snowball.payoffOrder.join()
+  const addButton = <Button onClick={() => setCreateOpen(true)}><Plus /> Add debt</Button>
 
-  const [createDialogOpen, setCreateDialogOpen] = useState(false)
-  const [editingDebt, setEditingDebt] = useState<Debt | null>(null)
+  return (
+    <>
+      <PageHeader
+        title="Debts"
+        description={totalPence > 0 ? `${money(totalPence)} owed, with ${money(monthlyPence)} a month in minimum payments` : undefined}
+        action={visibleDebts.length > 0 && addButton}
+      />
 
-  const engineDebts: DebtInput[] = visibleDebts.map((d) => ({
-    id: d.id,
-    name: d.name,
-    balancePence: d.balancePence,
-    interestRate: d.interestRate,
-    minimumPaymentPence: d.minimumPaymentPence,
-  }))
+      {visibleDebts.length === 0 ? (
+        <EmptyState icon={CreditCard} title="No debts" action={addButton}>
+          Add a loan or credit card to see when it will be paid off. The balance updates itself after each payment date.
+        </EmptyState>
+      ) : (
+        <Panel>
+          <Rows className="border-t-0">
+            {visibleDebts.map((debt) => (
+              <Row
+                key={debt.id}
+                icon={<span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive"><CreditCard className="size-[18px]" /></span>}
+                title={debt.name}
+                detail={`${(debt.interestRate / 100).toFixed(2)}% interest · ${money(debt.minimumPaymentPence)} a month`}
+                value={debt.balancePence === 0 ? <Badge variant="success">Paid off</Badge> : money(debt.balancePence)}
+                valueDetail={debt.balancePence > 0 && debt.paymentDueDate ? `Next ${format(debt.paymentDueDate, 'd MMM')}` : undefined}
+                actions={<ItemActions name={debt.name} onEdit={() => setEditing(debt)} onDelete={() => deleteDebtAction(debt.id)} />}
+              />
+            ))}
+          </Rows>
+        </Panel>
+      )}
 
-  const avalanche = calculateAvalanche(engineDebts)
-  const snowball = calculateSnowball(engineDebts)
-
-  const totalBalancePence = visibleDebts.reduce((s, d) => s + d.balancePence, 0)
-
-  if (visibleDebts.length === 0) {
-    return (
-      <div>
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="t-h1">Debts</h1>
-          <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Add debt
-          </Button>
-        </div>
-
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-20 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-card border border-border">
-            <TrendingDown className="h-5 w-5 text-muted-foreground" />
+      {owed.length > 0 && (
+        <>
+          <h2 className="mt-10 text-xl font-semibold tracking-tight">{samePlan ? 'Paying it off' : 'Ways to pay it off'}</h2>
+          <p className="mt-1 mb-4 max-w-2xl text-sm text-muted-foreground">
+            This assumes you keep paying every minimum{owed.length > 1 && ', and when one debt clears its payment moves on to the next'}.
+          </p>
+          <div className={samePlan ? undefined : 'grid items-start gap-4 lg:grid-cols-2 lg:gap-6'}>
+            {samePlan ? (
+              <PlanPanel
+                title="Your plan" plan={avalanche} debtCount={owed.length}
+                meta={owed.length > 1 ? 'The debt with the highest interest is also the first to clear' : undefined}
+              />
+            ) : (
+              <>
+                <PlanPanel title="Highest interest first" meta="Usually costs the least" plan={avalanche} debtCount={owed.length} />
+                <PlanPanel title="Smallest debt first" meta="Clears the first debt sooner" plan={snowball} debtCount={owed.length} />
+              </>
+            )}
           </div>
-          <h2 className="text-sm font-semibold mb-1">No debts tracked</h2>
-          <p className="text-xs text-muted-foreground mb-5 max-w-xs">
-            Add your debts to calculate payoff strategies and track your progress.
-          </p>
-          <Button variant="outline" size="sm" onClick={() => setCreateDialogOpen(true)}>
-            Add debt
-          </Button>
-        </div>
+        </>
+      )}
 
-        <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-          <DebtForm accounts={accounts} pots={pots} members={members} onClose={() => setCreateDialogOpen(false)} />
-        </Dialog>
-      </div>
-    )
-  }
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="t-h1">Debts</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Total:{' '}
-            <span className="font-semibold font-money text-destructive">
-              £{(totalBalancePence / 100).toFixed(2)}
-            </span>
-          </p>
-        </div>
-        <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Add debt
-        </Button>
-      </div>
-
-      <Table className="mb-6">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Balance</TableHead>
-            <TableHead>Interest rate</TableHead>
-            <TableHead>Min. payment</TableHead>
-            <TableHead>Due date</TableHead>
-            <TableHead>Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {visibleDebts.map((debt) => (
-            <DebtRow key={debt.id} debt={debt} onEdit={() => setEditingDebt(debt)} />
-          ))}
-        </TableBody>
-      </Table>
-
-      <Separator className="my-6" />
-
-      <div>
-        <h2 className="t-h2 mb-4">Payoff strategies</h2>
-        <Tabs defaultValue="avalanche">
-          <TabsList>
-            <TabsTrigger value="avalanche">Avalanche</TabsTrigger>
-            <TabsTrigger value="snowball">Snowball</TabsTrigger>
-          </TabsList>
-          <TabsContent value="avalanche">
-            <div className="mb-3">
-              <p className="text-sm text-muted-foreground">
-                Highest interest rate first — minimises total interest paid.
-              </p>
-            </div>
-            <PayoffTimeline plan={avalanche} />
-          </TabsContent>
-          <TabsContent value="snowball">
-            <div className="mb-3">
-              <p className="text-sm text-muted-foreground">
-                Lowest balance first — builds momentum with quick wins.
-              </p>
-            </div>
-            <PayoffTimeline plan={snowball} />
-          </TabsContent>
-        </Tabs>
-      </div>
-
-      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DebtForm accounts={accounts} pots={pots} members={members} onClose={() => setCreateDialogOpen(false)} />
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DebtForm key={`new-${createOpen}`} accounts={accounts} pots={pots} members={members} onClose={() => setCreateOpen(false)} />
       </Dialog>
-
-      <Dialog
-        open={editingDebt !== null}
-        onOpenChange={(open) => !open && setEditingDebt(null)}
-      >
-        <DebtForm key={editingDebt?.id ?? 'new'} debt={editingDebt} accounts={accounts} pots={pots} members={members} onClose={() => setEditingDebt(null)} />
+      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <DebtForm key={editing?.id ?? 'none'} debt={editing} accounts={accounts} pots={pots} members={members} onClose={() => setEditing(null)} />
       </Dialog>
-    </div>
-  )
-}
-
-interface DebtRowProps {
-  debt: Debt
-  onEdit: () => void
-}
-
-function DebtRow({ debt, onEdit }: DebtRowProps) {
-  const [pending, setPending] = useState(false)
-
-  async function handleDelete() {
-    setPending(true)
-    await deleteDebtAction(debt.id)
-    setPending(false)
-  }
-
-  return (
-    <TableRow>
-      <TableCell>{debt.name}</TableCell>
-      <TableCell className="font-medium font-money">£{(debt.balancePence / 100).toFixed(2)}</TableCell>
-      <TableCell>{(debt.interestRate / 100).toFixed(2)}%</TableCell>
-      <TableCell className="font-money">£{(debt.minimumPaymentPence / 100).toFixed(2)}</TableCell>
-      <TableCell className="text-sm">
-        {debt.balancePence === 0 ? <Badge variant="success">Paid off</Badge> : debt.paymentDueDate
-          ? new Date(debt.paymentDueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-          : <span className="text-muted-foreground">—</span>}
-      </TableCell>
-      <TableCell>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Edit ${debt.name}`}
-            onClick={onEdit}
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-destructive"
-                aria-label={`Delete ${debt.name}`}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete debt?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will permanently delete &ldquo;{debt.name}&rdquo;. This cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Keep debt</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={handleDelete} disabled={pending}>
-                  {pending ? 'Deleting...' : 'Delete debt'}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      </TableCell>
-    </TableRow>
+    </>
   )
 }

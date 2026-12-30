@@ -22,14 +22,12 @@ export default async function SavingsPage() {
 
   return (
     <PageTransition>
-      <div className="px-6 md:px-8 py-8">
         <SavingsList
           goals={goalsWithProgress}
           pots={pots}
           members={members}
           incomes={incomes.map((i) => ({ memberId: i.memberId ?? null, frequency: i.frequency }))}
         />
-      </div>
     </PageTransition>
   )
 }

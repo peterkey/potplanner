@@ -26,9 +26,7 @@ export default async function PotsPage() {
 
   return (
     <PageTransition>
-      <div className="px-6 md:px-8 py-8">
-        <PotList pots={potsWithActivity} accounts={accounts} />
-      </div>
+        <PotList pots={potsWithActivity} accounts={accounts} incomes={incomes} />
     </PageTransition>
   )
 }

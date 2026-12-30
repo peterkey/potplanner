@@ -63,7 +63,7 @@ const FREQUENCY_LABELS: Record<string, string> = {
   biweekly: 'Every 2 weeks',
   four_weekly: 'Every 4 weeks',
   monthly: 'Monthly',
-  annual: 'Annual',
+  annual: 'Yearly',
 }
 
 function toDateInputValue(date: Date): string {
@@ -166,7 +166,7 @@ export function BillForm({ bill, pots, accounts, members = [], defaultPotId, def
         <input type="hidden" name="accountId" value={selectedPotId !== 'none' ? 'none' : selectedAccountId} />
         <input type="hidden" name="potId" value={selectedPotId} />
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="bill-name">Bill name</Label>
           <Input
             id="bill-name"
@@ -178,7 +178,7 @@ export function BillForm({ bill, pots, accounts, members = [], defaultPotId, def
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Label htmlFor="bill-amount">Amount (£)</Label>
             <Input
               id="bill-amount"
@@ -192,7 +192,7 @@ export function BillForm({ bill, pots, accounts, members = [], defaultPotId, def
             />
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Label htmlFor="bill-due-date">Next due date</Label>
             <Input
               id="bill-due-date"
@@ -204,7 +204,7 @@ export function BillForm({ bill, pots, accounts, members = [], defaultPotId, def
           </div>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="bill-frequency">Frequency</Label>
           <Select name="frequency" value={selectedFrequency} onValueChange={setSelectedFrequency}>
             <SelectTrigger id="bill-frequency">
@@ -218,7 +218,7 @@ export function BillForm({ bill, pots, accounts, members = [], defaultPotId, def
           </Select>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="bill-account">Account</Label>
           <Select value={selectedAccountId} onValueChange={handleAccountChange}>
             <SelectTrigger id="bill-account">
@@ -232,7 +232,7 @@ export function BillForm({ bill, pots, accounts, members = [], defaultPotId, def
           </Select>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="bill-pot">Pot (optional)</Label>
           <Select
             value={selectedPotId}
@@ -259,7 +259,7 @@ export function BillForm({ bill, pots, accounts, members = [], defaultPotId, def
                 <div>
                   <Label className="text-sm">Split between members</Label>
                   {isSharedAccount && (
-                    <p className="text-xs text-muted-foreground">Pre-filled from account defaults</p>
+                    <p className="text-sm text-muted-foreground">Pre-filled from account defaults</p>
                   )}
                 </div>
                 <Button type="button" variant="ghost" size="sm" onClick={addSplit}>
@@ -305,7 +305,7 @@ export function BillForm({ bill, pots, accounts, members = [], defaultPotId, def
                 </div>
               ))}
               {splits.length > 0 && (
-                <p className={`text-xs ${splitTotal === 100 ? 'text-muted-foreground' : 'text-destructive'}`}>
+                <p className={`text-sm ${splitTotal === 100 ? 'text-muted-foreground' : 'text-destructive'}`}>
                   Total: {splitTotal}% {splitTotal !== 100 && '(must equal 100%)'}
                 </p>
               )}
@@ -332,7 +332,7 @@ export function BillForm({ bill, pots, accounts, members = [], defaultPotId, def
 
         <DialogFooter>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saving...' : bill ? 'Save changes' : 'Add bill'}
+            {pending ? 'Saving…' : bill ? 'Save changes' : 'Add bill'}
           </Button>
         </DialogFooter>
       </form>

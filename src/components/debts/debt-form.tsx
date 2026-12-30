@@ -74,7 +74,7 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
         <input type="hidden" name="potId" value={selectedPotId} />
         <input type="hidden" name="memberId" value={selectedMemberId} />
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="debt-name">Debt name</Label>
           <Input
             id="debt-name"
@@ -86,7 +86,7 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Label htmlFor="debt-balance">Balance (£)</Label>
             <Input
               id="debt-balance"
@@ -100,7 +100,7 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
             />
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Label htmlFor="debt-rate">Interest rate (%)</Label>
             <Input
               id="debt-rate"
@@ -116,7 +116,7 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
           </div>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="debt-min-payment">Minimum monthly payment (£)</Label>
           <Input
             id="debt-min-payment"
@@ -130,7 +130,7 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="debt-member">Responsible member</Label>
           <Select value={selectedMemberId} onValueChange={setSelectedMemberId}>
             <SelectTrigger id="debt-member">
@@ -145,7 +145,7 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
           </Select>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="debt-due-date">Next payment due date (optional)</Label>
           <Input
             id="debt-due-date"
@@ -157,12 +157,12 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
                 : ''
             }
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             After each due date, a month&apos;s interest is added and the minimum payment is taken off the balance.
           </p>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="debt-account">Payment account (optional)</Label>
           <Select value={selectedAccountId} onValueChange={handleAccountChange}>
             <SelectTrigger id="debt-account">
@@ -177,7 +177,7 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
           </Select>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="debt-pot">Payment pot (optional)</Label>
           <Select
             value={selectedPotId}
@@ -200,7 +200,7 @@ export function DebtForm({ debt, accounts, pots, members, onClose }: DebtFormPro
 
         <DialogFooter>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saving...' : debt ? 'Save changes' : 'Add debt'}
+            {pending ? 'Saving…' : debt ? 'Save changes' : 'Add debt'}
           </Button>
         </DialogFooter>
       </form>

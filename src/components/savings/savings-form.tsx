@@ -107,7 +107,7 @@ export function SavingsForm({ goal, pots, members, onClose }: SavingsFormProps) 
         {goal && <input type="hidden" name="id" value={goal.id} />}
         <input type="hidden" name="potId" value={selectedPotId} />
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="goal-name">Goal name</Label>
           <Input
             id="goal-name"
@@ -118,7 +118,7 @@ export function SavingsForm({ goal, pots, members, onClose }: SavingsFormProps) 
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="goal-target">Target amount (£)</Label>
           <Input
             id="goal-target"
@@ -132,7 +132,7 @@ export function SavingsForm({ goal, pots, members, onClose }: SavingsFormProps) 
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="goal-date">Goal date (optional)</Label>
           <Input
             id="goal-date"
@@ -165,7 +165,7 @@ export function SavingsForm({ goal, pots, members, onClose }: SavingsFormProps) 
                 </div>
               ))}
               {totalPct !== 100 && (
-                <p className="text-xs text-amber-600">Percentages add up to {totalPct}% (ideally 100%)</p>
+                <p className="text-sm text-amber-600">Percentages add up to {totalPct}% (ideally 100%)</p>
               )}
             </div>
           )}
@@ -173,7 +173,7 @@ export function SavingsForm({ goal, pots, members, onClose }: SavingsFormProps) 
           {availableMembers.length > 0 && (
             <div className="flex gap-2">
               <Select value={addingMemberId} onValueChange={setAddingMemberId}>
-                <SelectTrigger className="h-8 text-xs flex-1">
+                <SelectTrigger className="h-8 text-sm flex-1">
                   <SelectValue placeholder="Member" />
                 </SelectTrigger>
                 <SelectContent>
@@ -190,7 +190,7 @@ export function SavingsForm({ goal, pots, members, onClose }: SavingsFormProps) 
                 placeholder="%"
                 value={addingPct}
                 onChange={(e) => setAddingPct(e.target.value)}
-                className="h-8 w-16 text-xs"
+                className="h-8 w-16 text-sm"
               />
               <Button
                 type="button"
@@ -206,7 +206,7 @@ export function SavingsForm({ goal, pots, members, onClose }: SavingsFormProps) 
           )}
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="goal-pot">Link to pot (optional)</Label>
           <Select value={selectedPotId} onValueChange={setSelectedPotId}>
             <SelectTrigger id="goal-pot">
@@ -225,7 +225,7 @@ export function SavingsForm({ goal, pots, members, onClose }: SavingsFormProps) 
 
         <DialogFooter>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saving...' : goal ? 'Save changes' : 'Add goal'}
+            {pending ? 'Saving…' : goal ? 'Save changes' : 'Add goal'}
           </Button>
         </DialogFooter>
       </form>

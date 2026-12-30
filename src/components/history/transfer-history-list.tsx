@@ -1,31 +1,20 @@
 'use client'
 
 import { useState } from 'react'
-import { format } from 'date-fns'
-import { ArrowRight } from 'lucide-react'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { format, isToday, isYesterday } from 'date-fns'
+import { ArrowDownToLine, History, Undo2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Button } from '@/components/ui/button'
-import { SpendingDonut } from '@/components/history/spending-donut'
+import { Dot, EmptyState, PageHeader, Panel, Row, Rows } from '@/components/ui/page'
 import { UndoButton } from '@/components/ledger/ledger-button'
-import { Badge } from '@/components/ui/badge'
-import { BillLogo } from '@/components/bill-logo'
+import { BillIcon } from '@/components/bill-icon'
+import { money, OUTSIDE } from '@/lib/format'
 
-interface TransferEntry {
+interface Entry {
   id: number
-  sourceType: string
-  sourceId: number | null
   sourceName: string
-  destinationType: string
-  destinationId: number | null
   destinationName: string
   amountPence: number
   description: string | null
@@ -34,139 +23,115 @@ interface TransferEntry {
   undone: boolean
 }
 
-interface SpendingSlice {
-  potName: string
-  amountPence: number
-  color: string
+interface Props {
+  entries: Entry[]
+  spending: { potId: number; potName: string; amountPence: number; color: string }[]
+  month: string
 }
 
-interface TransferHistoryListProps {
-  entries: TransferEntry[]
-  donutSlices: SpendingSlice[]
-  month: string // YYYY-MM label
+function dayLabel(date: Date): string {
+  if (isToday(date)) return 'Today'
+  if (isYesterday(date)) return 'Yesterday'
+  return format(date, 'EEEE d MMMM yyyy')
 }
 
-export function TransferHistoryList({ entries, donutSlices, month }: TransferHistoryListProps) {
-  const [fromDate, setFromDate] = useState('')
-  const [toDate, setToDate] = useState('')
-  const [filtered, setFiltered] = useState<TransferEntry[] | null>(null)
+function route({ sourceName, destinationName }: Entry): string {
+  if (sourceName === OUTSIDE) return `Into ${destinationName}`
+  if (destinationName === OUTSIDE) return `From ${sourceName}`
+  return `${sourceName} to ${destinationName}`
+}
 
-  function handleFilter() {
-    if (!fromDate || !toDate) {
-      setFiltered(null)
-      return
-    }
-    const from = new Date(fromDate)
-    const to = new Date(toDate)
-    to.setHours(23, 59, 59, 999)
-    setFiltered(entries.filter((e) => {
-      const d = new Date(e.createdAt)
-      return d >= from && d <= to
-    }))
+function EntryIcon({ entry }: { entry: Entry }) {
+  const Icon = entry.kind === 'deposit' ? ArrowDownToLine : entry.kind === 'reversal' ? Undo2 : null
+  if (!Icon) return <BillIcon name={entry.description ?? ''} />
+  return (
+    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+      <Icon className="size-[18px]" />
+    </span>
+  )
+}
+
+export function TransferHistoryList({ entries, spending, month }: Props) {
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+
+  const shown = entries.filter((e) => {
+    const day = format(e.createdAt, 'yyyy-MM-dd')
+    return (!from || day >= from) && (!to || day <= to)
+  })
+  const days = new Map<string, Entry[]>()
+  for (const entry of shown) {
+    const key = format(entry.createdAt, 'yyyy-MM-dd')
+    days.set(key, [...(days.get(key) ?? []), entry])
   }
+  const maxSpend = Math.max(...spending.map((s) => s.amountPence), 1)
 
-  function handleClear() {
-    setFromDate('')
-    setToDate('')
-    setFiltered(null)
+  if (entries.length === 0) {
+    return (
+      <>
+        <PageHeader title="History" />
+        <EmptyState icon={History} title="Nothing recorded yet">
+          Mark a bill as paid or add money to a pot and it appears here, where you can also undo it.
+        </EmptyState>
+      </>
+    )
   }
-
-  const displayed = filtered ?? entries
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold tracking-tight">History</h1>
+    <>
+      <PageHeader title="History" description="Everything you have recorded, newest first" />
+
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1 space-y-1.5 sm:max-w-44"><Label htmlFor="from-date">From</Label><Input id="from-date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+            <div className="min-w-0 flex-1 space-y-1.5 sm:max-w-44"><Label htmlFor="to-date">To</Label><Input id="to-date" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+            {(from || to) && <Button variant="ghost" className="h-11" onClick={() => { setFrom(''); setTo('') }}>Show all</Button>}
+          </div>
+          {shown.length === 0 && <p className="rounded-2xl border border-dashed px-5 py-12 text-center text-sm text-muted-foreground">Nothing between these dates.</p>}
+          {[...days].map(([day, list]) => (
+            <section key={day}>
+              <h2 className="mb-2 text-sm font-medium text-muted-foreground">{dayLabel(list[0].createdAt)}</h2>
+              <Panel>
+                <Rows className="border-t-0">
+                  {list.map((entry) => (
+                    <Row
+                      key={entry.id}
+                      icon={<EntryIcon entry={entry} />}
+                      title={entry.description ?? 'Transfer'}
+                      detail={route(entry)}
+                      muted={entry.undone || entry.kind === 'reversal'}
+                      value={money(entry.amountPence)}
+                      actions={entry.undone
+                        ? <Badge variant="secondary">Undone</Badge>
+                        : entry.kind !== null && entry.kind !== 'reversal' ? <UndoButton entryId={entry.id} /> : undefined}
+                    />
+                  ))}
+                </Rows>
+              </Panel>
+            </section>
+          ))}
+        </div>
+
+        <aside>
+          {spending.length > 0 && (
+            <Panel title="Paid from pots" meta={month}>
+              <ul className="space-y-3.5 px-4 pb-5 text-sm sm:px-5">
+                {spending.map((s) => (
+                  <li key={s.potId}>
+                    <div className="mb-1.5 flex items-center gap-2.5">
+                      <Dot color={s.color} />
+                      <span className="min-w-0 flex-1 truncate">{s.potName}</span>
+                      <span className="font-medium">{money(s.amountPence)}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full" style={{ width: `${(s.amountPence / maxSpend) * 100}%`, background: s.color }} aria-hidden />
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </aside>
       </div>
-
-      {donutSlices.length > 0 && (
-        <div className="mb-8 rounded-xl border border-border p-5">
-          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">
-            Spending by pot — {month}
-          </h2>
-          <SpendingDonut slices={donutSlices} />
-        </div>
-      )}
-
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <div className="space-y-1">
-          <Label htmlFor="from-date">From</Label>
-          <Input
-            id="from-date"
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="w-40"
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="to-date">To</Label>
-          <Input
-            id="to-date"
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="w-40"
-          />
-        </div>
-        <Button onClick={handleFilter} variant="outline">Filter</Button>
-        {filtered && (
-          <Button onClick={handleClear} variant="ghost">Clear</Button>
-        )}
-      </div>
-
-      {displayed.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <h2 className="text-lg font-semibold mb-2">No transactions yet</h2>
-          <p className="text-muted-foreground">
-            Transactions will appear here as they are recorded.
-          </p>
-        </div>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead>From → To</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {displayed.map((entry) => (
-              <TableRow key={entry.id}>
-                <TableCell className="text-muted-foreground text-sm">
-                  {format(new Date(entry.createdAt), 'd MMM yyyy HH:mm')}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    {entry.description && !entry.description.startsWith('Reversed:') && (
-                      <BillLogo name={entry.description} size={20} />
-                    )}
-                    <span>{entry.description ?? '—'}</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <span className="flex items-center gap-1 text-sm">
-                    <span>{entry.sourceName}</span>
-                    <ArrowRight className="size-3 text-muted-foreground" />
-                    <span>{entry.destinationName}</span>
-                  </span>
-                </TableCell>
-                <TableCell className="font-medium">
-                  £{(entry.amountPence / 100).toFixed(2)}
-                </TableCell>
-                <TableCell>
-                  {entry.undone
-                    ? <Badge variant="secondary">Undone</Badge>
-                    : entry.kind !== null && entry.kind !== 'reversal' && <UndoButton entryId={entry.id} />}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </div>
+    </>
   )
 }

@@ -14,9 +14,7 @@ export default async function BillsPage() {
   ])
   return (
     <PageTransition>
-      <div className="px-6 md:px-8 py-8">
         <BillList bills={bills} pots={pots} accounts={accounts} members={members} />
-      </div>
     </PageTransition>
   )
 }

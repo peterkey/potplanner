@@ -21,7 +21,7 @@ export function AddMoneyButton(props: Props) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-7 px-2 text-xs">
+        <Button variant="outline" size="sm">
           <Plus className="h-3 w-3" />
           Add money
         </Button>

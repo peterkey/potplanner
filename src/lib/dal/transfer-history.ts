@@ -1,4 +1,5 @@
 import 'server-only'
+import { OUTSIDE } from '@/lib/format'
 import { db } from '@/lib/db'
 import { transferHistory, pots, accounts, debts, savingsGoals } from '@/lib/db/schema'
 import { desc, isNotNull } from 'drizzle-orm'
@@ -40,7 +41,7 @@ export async function getTransferHistoryWithNames() {
 
   function getName(type: string, id: number | null): string {
     const source = sources[type]
-    if (id === null || !source) return 'External'
+    if (id === null || !source) return OUTSIDE
     return source.rows.find((r) => r.id === id)?.name ?? source.label
   }
 

@@ -1,13 +1,11 @@
 import type { Metadata } from "next"
-import { IBM_Plex_Sans } from "next/font/google"
+import { Geist } from "next/font/google"
 import { ThemeProvider } from "next-themes"
 import "./globals.css"
 
-const ibmPlexSans = IBM_Plex_Sans({
-  variable: "--font-ibm-plex",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-})
+// The variable goes on <html>, where the theme reads it. On <body> it is out of
+// reach and the whole app silently falls back to the browser's serif font.
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] })
 
 export const metadata: Metadata = {
   title: "PotPlanner",
@@ -25,12 +23,12 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={geist.variable} suppressHydrationWarning>
       <head>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <meta name="theme-color" content="#f3223f" />
+        <meta name="theme-color" content="#0d4a40" />
       </head>
-      <body className={`${ibmPlexSans.variable} antialiased`}>
+      <body>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}
         </ThemeProvider>

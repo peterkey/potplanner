@@ -79,6 +79,6 @@ export async function deleteAccountAction(id: number): Promise<AccountActionStat
     revalidatePath('/')
     return { success: true }
   } catch {
-    return { error: 'Failed to delete account. Please try again.' }
+    return { error: 'Could not delete this account. Move or delete its pots, bills and debts, then try again.' }
   }
 }

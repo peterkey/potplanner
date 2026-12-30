@@ -3,167 +3,83 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
+import { Menu } from 'lucide-react'
 import { useMember } from '@/lib/context/member-context'
-import {
-  LayoutDashboard,
-  CreditCard,
-  Banknote,
-  TrendingUp,
-  MoreHorizontal,
-  TrendingDown,
-  Target,
-  Users,
-  PiggyBank,
-  Receipt,
-  History,
-} from 'lucide-react'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { Logo } from '@/components/sidebar'
+import { isActivePath, NAV_GROUPS } from '@/components/nav-items'
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
 
-const PRIMARY_ITEMS = [
-  { href: '/', icon: LayoutDashboard, label: 'Home' },
-  { href: '/accounts', icon: CreditCard, label: 'Accounts' },
-  { href: '/pay', icon: Banknote, label: 'Pay' },
-  { href: '/forecast', icon: TrendingUp, label: 'Forecast' },
-]
+const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items)
+const PRIMARY = ['/', '/bills', '/pots', '/forecast'].map((href) => ALL_ITEMS.find((i) => i.href === href)!)
+const MORE = ALL_ITEMS.filter((i) => !PRIMARY.includes(i))
 
-const MORE_ITEMS = [
-  { href: '/pots', icon: PiggyBank, label: 'Pots' },
-  { href: '/bills', icon: Receipt, label: 'Bills' },
-  { href: '/history', icon: History, label: 'History' },
-  { href: '/debts', icon: TrendingDown, label: 'Debts' },
-  { href: '/savings', icon: Target, label: 'Savings' },
-  { href: '/household', icon: Users, label: 'Household' },
-]
+interface Props { members: { id: number; name: string }[] }
 
-interface Member {
-  id: number
-  name: string
-}
-
-interface BottomNavProps {
-  members: Member[]
-}
-
-export function BottomNav({ members }: BottomNavProps) {
-  const pathname = usePathname()
-  const [moreOpen, setMoreOpen] = useState(false)
+/** Phone header: the logo and whose money is showing. */
+export function MobileHeader({ members }: Props) {
   const { activeMemberId, setActiveMemberId } = useMember()
+  return (
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 md:hidden">
+      <Link href="/"><Logo /></Link>
+      {members.length > 0 && (
+        <select
+          aria-label="Whose money to show"
+          value={activeMemberId ?? 'all'}
+          onChange={(e) => setActiveMemberId(e.target.value === 'all' ? null : Number(e.target.value))}
+          className="h-10 max-w-36 rounded-lg border bg-background px-2 text-base"
+        >
+          <option value="all">Everyone</option>
+          {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+      )}
+    </header>
+  )
+}
 
-  const isMoreActive = MORE_ITEMS.some((item) => pathname.startsWith(item.href))
-  const hasFilter = activeMemberId !== null
+export function BottomNav() {
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const item = (active: boolean) => cn(
+    'flex flex-1 flex-col items-center justify-center gap-1 text-xs',
+    active ? 'font-medium text-primary' : 'text-muted-foreground',
+  )
 
   return (
-    <>
-      {moreOpen && (
-        <div
-          className="fixed inset-0 z-40 md:hidden"
-          onClick={() => setMoreOpen(false)}
-        />
-      )}
-
-      {/* More drawer */}
-      <div
-        className="fixed inset-x-0 z-40 md:hidden transition-transform duration-200 ease-out bg-card border-t border-border/70"
-        style={{
-          bottom: 'calc(4rem + env(safe-area-inset-bottom))',
-          transform: moreOpen ? 'translateY(0)' : 'translateY(100%)',
-        }}
-      >
-        {/* Member filter */}
-        {members.length > 0 && (
-          <div className="px-5 pt-4 pb-3 border-b border-border/50">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50 mb-2.5">
-              Viewing
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setActiveMemberId(null)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  activeMemberId === null
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                All members
-              </button>
-              {members.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => setActiveMemberId(m.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    activeMemberId === m.id
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground'
-                  }`}
+    <nav className="shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
+      <div className="flex h-16">
+        {PRIMARY.map(({ href, icon: Icon, label }) => {
+          const active = isActivePath(pathname, href)
+          return (
+            <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={item(active)}>
+              <Icon className="size-[22px]" />
+              {label}
+            </Link>
+          )
+        })}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger className={item(MORE.some((i) => isActivePath(pathname, i.href)))}>
+            <Menu className="size-[22px]" />
+            More
+          </DialogTrigger>
+          <DialogContent aria-describedby={undefined} className="top-auto bottom-0 max-w-full translate-y-0 rounded-b-none pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            <DialogTitle>More</DialogTitle>
+            <div className="grid grid-cols-2 gap-2">
+              {MORE.map(({ href, icon: Icon, label }) => (
+                <Link
+                  key={href} href={href} onClick={() => setOpen(false)}
+                  className={cn('flex h-14 items-center gap-3 rounded-xl border px-4 text-base', isActivePath(pathname, href) && 'border-primary bg-accent')}
                 >
-                  {m.name}
-                </button>
+                  <Icon className="size-5 text-muted-foreground" />
+                  {label}
+                </Link>
               ))}
             </div>
-          </div>
-        )}
-
-        <div className="flex flex-col py-2">
-          {MORE_ITEMS.map(({ href, icon: Icon, label }) => {
-            const isActive = pathname.startsWith(href)
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => setMoreOpen(false)}
-                className={`flex items-center gap-3 px-5 py-3.5 transition-opacity duration-150 ${
-                  isActive ? 'opacity-100' : 'opacity-60'
-                }`}
-              >
-                <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-primary' : 'text-foreground'}`} />
-                <span className={`text-sm font-semibold ${isActive ? 'text-primary' : 'text-foreground'}`}>
-                  {label}
-                </span>
-              </Link>
-            )
-          })}
-        </div>
+            <ThemeToggle />
+          </DialogContent>
+        </Dialog>
       </div>
-
-      {/* Bottom nav bar */}
-      <nav
-        className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-card border-t border-border/70"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        <div className="flex items-stretch h-16">
-          {PRIMARY_ITEMS.map(({ href, icon: Icon, label }) => {
-            const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`flex flex-col items-center justify-center flex-1 gap-0.5 px-1 transition-opacity duration-150 ${
-                  isActive ? 'opacity-100' : 'opacity-40'
-                }`}
-              >
-                <Icon className={`h-[22px] w-[22px] ${isActive ? 'text-primary' : 'text-foreground'}`} />
-                <span className={`text-[10.5px] font-semibold tracking-wide ${isActive ? 'text-primary' : 'text-foreground'}`}>
-                  {label}
-                </span>
-              </Link>
-            )
-          })}
-
-          <button
-            onClick={() => setMoreOpen((o) => !o)}
-            className={`relative flex flex-col items-center justify-center flex-1 gap-0.5 px-1 transition-opacity duration-150 ${
-              moreOpen || isMoreActive ? 'opacity-100' : 'opacity-40'
-            }`}
-          >
-            <MoreHorizontal className={`h-[22px] w-[22px] ${moreOpen || isMoreActive ? 'text-primary' : 'text-foreground'}`} />
-            <span className={`text-[10.5px] font-semibold tracking-wide ${moreOpen || isMoreActive ? 'text-primary' : 'text-foreground'}`}>
-              More
-            </span>
-            {hasFilter && (
-              <span className="absolute top-2.5 right-[calc(50%-14px)] h-2 w-2 rounded-full bg-primary" />
-            )}
-          </button>
-        </div>
-      </nav>
-    </>
+    </nav>
   )
 }

@@ -27,20 +27,20 @@ function LedgerButton({ label, icon, action }: {
 
   return (
     <div>
-      <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={handleClick} disabled={pending}>
+      <Button variant="outline" size="sm" onClick={handleClick} disabled={pending}>
         {icon}
         {pending ? 'Saving…' : label}
       </Button>
-      {error && <p role="alert" className="mt-1 text-xs text-destructive whitespace-normal">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-sm text-destructive whitespace-normal">{error}</p>}
     </div>
   )
 }
 
-export function MarkPaidButton({ billId, dueDate }: { billId: number; dueDate: Date }) {
+export function MarkPaidButton({ billId, dueDate }: { billId: number; dueDate: Date | string }) {
   return (
     <LedgerButton
       label="Mark as paid"
-      icon={<Check className="h-3 w-3" />}
+      icon={<Check />}
       action={() => markBillPaidAction(billId, new Date(dueDate).toISOString())}
     />
   )
@@ -48,6 +48,6 @@ export function MarkPaidButton({ billId, dueDate }: { billId: number; dueDate: D
 
 export function UndoButton({ entryId }: { entryId: number }) {
   return (
-    <LedgerButton label="Undo" icon={<Undo2 className="h-3 w-3" />} action={() => undoEntryAction(entryId)} />
+    <LedgerButton label="Undo" icon={<Undo2 />} action={() => undoEntryAction(entryId)} />
   )
 }

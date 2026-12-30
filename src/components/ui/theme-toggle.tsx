@@ -14,22 +14,24 @@ export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false)
 
-  if (!mounted) return <div className="h-8 w-[120px] rounded-lg bg-muted animate-pulse" />
+  if (!mounted) return <div className="h-9 w-full rounded-lg bg-muted animate-pulse" />
 
   return (
-    <div className="flex items-center rounded-lg bg-muted p-0.5 gap-0.5">
+    <div className="flex items-center gap-0.5 rounded-lg bg-secondary p-0.5" role="group" aria-label="Theme">
       {OPTIONS.map(({ value, icon: Icon, label }) => (
         <button
           key={value}
           onClick={() => setTheme(value)}
           title={label}
-          className={`flex items-center justify-center h-7 w-9 rounded-md transition-all duration-150 ${
+          aria-label={label}
+          aria-pressed={theme === value}
+          className={`flex items-center justify-center h-8 flex-1 rounded-md transition-all duration-150 ${
             theme === value
-              ? 'bg-card text-primary shadow-sm'
+              ? 'bg-card text-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          <Icon className="h-3.5 w-3.5" />
+          <Icon className="size-4" />
         </button>
       ))}
     </div>
