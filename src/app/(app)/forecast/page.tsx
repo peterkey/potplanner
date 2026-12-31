@@ -17,7 +17,6 @@ export default async function ForecastPage() {
 
   return (
     <PageTransition>
-      <div className="px-6 md:px-8 py-8">
       <ForecastView
         incomes={incomes.map((i) => ({
           id: i.id,
@@ -60,7 +59,6 @@ export default async function ForecastPage() {
           memberId: d.memberId ?? null,
         }))}
       />
-      </div>
     </PageTransition>
   )
 }

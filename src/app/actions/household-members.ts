@@ -56,6 +56,6 @@ export async function deleteMemberAction(id: number): Promise<MemberActionState>
     revalidatePath('/bills')
     return { success: true }
   } catch {
-    return { error: 'Failed to delete member. Please try again.' }
+    return { error: 'Could not delete this person. Move or remove their accounts, income, debts and bill splits, then try again.' }
   }
 }

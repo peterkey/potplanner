@@ -73,7 +73,7 @@ export function IncomeForm({ income, members, onClose }: Props) {
           </label>
           <Input
             name="name"
-            placeholder="e.g. Peter's salary"
+            placeholder="e.g. Salary"
             defaultValue={income?.name ?? ''}
             required
           />

@@ -64,7 +64,7 @@ export async function deletePotAction(id: number): Promise<PotActionState> {
     revalidatePath('/accounts')
     return { success: true }
   } catch {
-    return { error: 'Failed to delete pot. Please try again.' }
+    return { error: 'Could not delete this pot. Move or delete its bills, debts and savings goals, then try again.' }
   }
 }
 

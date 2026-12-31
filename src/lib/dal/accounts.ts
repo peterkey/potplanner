@@ -84,6 +84,9 @@ export async function updateAccount(
 }
 
 export async function deleteAccount(id: number) {
-  await db.delete(accountShares).where(eq(accountShares.accountId, id))
-  await db.delete(accounts).where(eq(accounts.id, id))
+  // Together, so an account still in use keeps its shares when the delete is refused
+  await db.transaction(async (tx) => {
+    await tx.delete(accountShares).where(eq(accountShares.accountId, id))
+    await tx.delete(accounts).where(eq(accounts.id, id))
+  })
 }

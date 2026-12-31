@@ -1,4 +1,4 @@
-import { getPots } from '@/lib/dal/pots'
+import { getPotsWithActivity } from '@/lib/dal/pot-activity'
 import { getBillsWithSplits } from '@/lib/dal/bills'
 import { getDebts } from '@/lib/dal/debts'
 import { getAccountsWithShares } from '@/lib/dal/accounts'
@@ -6,14 +6,16 @@ import { getIncomes } from '@/lib/dal/incomes'
 import { getSavingsGoals, getSavingsGoalProgress } from '@/lib/dal/savings-goals'
 import { DashboardView } from '@/components/dashboard/dashboard-view'
 import { PageTransition } from '@/components/page-transition'
-import { Banknote, ArrowRight } from 'lucide-react'
+import { EmptyState, PageHeader } from '@/components/ui/page'
+import { Button } from '@/components/ui/button'
+import { getPotLeft } from '@/lib/engine/pots'
+import { Banknote } from 'lucide-react'
 import Link from 'next/link'
-import type { CSSProperties } from 'react'
 
 export default async function DashboardPage() {
   const [accounts, pots, billsWithSplits, debts, incomes, goals] = await Promise.all([
     getAccountsWithShares(),
-    getPots(),
+    getPotsWithActivity(),
     getBillsWithSplits(),
     getDebts(),
     getIncomes(),
@@ -30,28 +32,14 @@ export default async function DashboardPage() {
   if (incomes.length === 0) {
     return (
       <PageTransition>
-      <div className="px-4 sm:px-8 py-8 max-w-2xl">
-        <div className="animate-reveal-up mb-6" style={{ '--delay': '0ms' } as CSSProperties}>
-          <h1 className="text-2xl font-bold tracking-tight mb-1">Dashboard</h1>
-        </div>
-        <div
-          className="animate-reveal-up card-elevated p-8 text-center"
-          style={{ '--delay': '60ms' } as CSSProperties}
+        <PageHeader title="Overview" />
+        <EmptyState
+          icon={Banknote}
+          title="Add your income to get started"
+          action={<Button asChild><Link href="/pay">Add income</Link></Button>}
         >
-          <Banknote size={36} className="mx-auto mb-4 text-muted-foreground/40" />
-          <p className="text-base font-semibold mb-1">Set up your income</p>
-          <p className="text-sm text-muted-foreground mb-5">
-            Add an income source so the dashboard can show exactly what to transfer into each pot
-            each pay cycle.
-          </p>
-          <Link
-            href="/pay"
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
-          >
-            Add income <ArrowRight size={14} />
-          </Link>
-        </div>
-      </div>
+          PotPlanner then shows what your bills need and what is left to spend.
+        </EmptyState>
       </PageTransition>
     )
   }
@@ -63,7 +51,7 @@ export default async function DashboardPage() {
         ...b,
         nextDueDate: new Date(b.nextDueDate).toISOString(),
       }))}
-      pots={pots.map((p) => ({ id: p.id, name: p.name, accountId: p.accountId ?? null }))}
+      pots={pots.map((p) => ({ id: p.id, name: p.name, accountId: p.accountId ?? null, leftPence: getPotLeft(p), totalPence: p.allocatedPence + p.addedPence }))}
       accounts={accounts.map((a) => ({
         id: a.id,
         name: a.name,

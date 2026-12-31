@@ -44,7 +44,7 @@ export function PotForm({ pot, accounts, defaultAccountId, onClose }: PotFormPro
       <form action={formAction} autoComplete="off" className="space-y-4">
         {pot && <input type="hidden" name="id" value={pot.id} />}
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="pot-name">Pot name</Label>
           <Input
             id="pot-name"
@@ -55,7 +55,7 @@ export function PotForm({ pot, accounts, defaultAccountId, onClose }: PotFormPro
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="pot-account">Account</Label>
           <Select name="accountId" value={selectedAccountId} onValueChange={setSelectedAccountId}>
             <SelectTrigger id="pot-account">
@@ -72,7 +72,7 @@ export function PotForm({ pot, accounts, defaultAccountId, onClose }: PotFormPro
           </Select>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="pot-allocation">Monthly allocation (£)</Label>
           <Input
             id="pot-allocation"
@@ -90,7 +90,7 @@ export function PotForm({ pot, accounts, defaultAccountId, onClose }: PotFormPro
 
         <DialogFooter>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saving...' : pot ? 'Save changes' : 'Add pot'}
+            {pending ? 'Saving…' : pot ? 'Save changes' : 'Add pot'}
           </Button>
         </DialogFooter>
       </form>

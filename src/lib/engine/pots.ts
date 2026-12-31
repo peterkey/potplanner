@@ -33,3 +33,8 @@ export function validatePotAllocations(
 export function getPotBalance(allocatedPence: number, spentPence: number): number {
   return new Decimal(allocatedPence).minus(spentPence).toNumber()
 }
+
+/** What a pot can still pay out before it starts afresh. Negative when overspent. */
+export function getPotLeft(pot: { allocatedPence: number; addedPence: number; paidPence: number }): number {
+  return pot.allocatedPence + pot.addedPence - pot.paidPence
+}

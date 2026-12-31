@@ -135,7 +135,7 @@ export function AccountForm({ account, members, onClose }: AccountFormProps) {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium">Shared account</p>
-            <p className="text-xs text-muted-foreground">Split bills between household members</p>
+            <p className="text-sm text-muted-foreground">Split bills between household members</p>
           </div>
           <Switch
             checked={shared}
@@ -147,7 +147,7 @@ export function AccountForm({ account, members, onClose }: AccountFormProps) {
         {shared && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Default split</Label>
+              <Label className="text-sm text-muted-foreground">Default split</Label>
               <Button type="button" variant="ghost" size="sm" onClick={addShare}>
                 <Plus className="size-3.5" />
                 Add member
@@ -190,7 +190,7 @@ export function AccountForm({ account, members, onClose }: AccountFormProps) {
                 </Button>
               </div>
             ))}
-            <p className={`text-xs ${shareTotal === 100 ? 'text-muted-foreground' : 'text-destructive'}`}>
+            <p className={`text-sm ${shareTotal === 100 ? 'text-muted-foreground' : 'text-destructive'}`}>
               Total: {shareTotal}% {shareTotal !== 100 && '(must equal 100%)'}
             </p>
           </div>
@@ -201,7 +201,7 @@ export function AccountForm({ account, members, onClose }: AccountFormProps) {
         )}
         <DialogFooter>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saving...' : account ? 'Save changes' : 'Add account'}
+            {pending ? 'Saving…' : account ? 'Save changes' : 'Add account'}
           </Button>
         </DialogFooter>
       </form>

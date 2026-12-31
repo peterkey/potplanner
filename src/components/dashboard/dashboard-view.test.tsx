@@ -7,6 +7,9 @@ vi.mock('@/lib/context/member-context', () => ({
   useMember: () => ({ activeMemberId, setActiveMemberId: () => {} }),
 }))
 
+// Server actions reach the database; in the browser Next swaps them for a request
+vi.mock('@/app/actions/ledger', () => ({ markBillPaidAction: vi.fn(), undoEntryAction: vi.fn() }))
+
 import { DashboardView } from './dashboard-view'
 
 const iso = (y: number, m: number, d: number) => new Date(y, m - 1, d).toISOString()

@@ -34,7 +34,7 @@ export function MemberForm({ member, onClose }: MemberFormProps) {
       </DialogHeader>
       <form action={formAction} autoComplete="off" className="space-y-4">
         {member && <input type="hidden" name="id" value={member.id} />}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="member-name">Name</Label>
           <Input
             id="member-name"
@@ -47,7 +47,7 @@ export function MemberForm({ member, onClose }: MemberFormProps) {
         {state.error && <p className="text-sm text-destructive">{state.error}</p>}
         <DialogFooter>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saving...' : member ? 'Save changes' : 'Add member'}
+            {pending ? 'Saving…' : member ? 'Save changes' : 'Add member'}
           </Button>
         </DialogFooter>
       </form>

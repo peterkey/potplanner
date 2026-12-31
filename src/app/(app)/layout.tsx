@@ -1,6 +1,6 @@
 import { getHouseholdMembers } from '@/lib/dal/household-members'
 import { Sidebar } from '@/components/sidebar'
-import { BottomNav } from '@/components/bottom-nav'
+import { BottomNav, MobileHeader } from '@/components/bottom-nav'
 import { MemberProvider } from '@/lib/context/member-context'
 
 // Every page reads live data from the database, so never prerender at build time.
@@ -11,13 +11,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <MemberProvider>
-      <div className="flex h-[100dvh] overflow-hidden">
+      <div className="flex h-dvh overflow-hidden">
         <Sidebar members={members} />
-        <main className="flex-1 overflow-y-auto bg-background pb-16 md:pb-0">
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <MobileHeader members={members} />
+          <main className="flex-1 overflow-y-auto">{children}</main>
+          <BottomNav />
+        </div>
       </div>
-      <BottomNav members={members} />
     </MemberProvider>
   )
 }
