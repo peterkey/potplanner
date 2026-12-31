@@ -27,6 +27,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { deleteBillAction } from '@/app/actions/bills'
 import { BillForm } from '@/components/bills/bill-form'
+import { MarkPaidButton } from '@/components/ledger/ledger-button'
 import { BillLogo } from '@/components/bill-logo'
 import { getBillOccurrences } from '@/lib/engine/bills'
 import type { Bill as EngineBill, BillFrequency } from '@/lib/engine/types'
@@ -293,7 +294,7 @@ function BillTable({ bills, pots, accounts, activeMemberId, onEdit }: BillTableP
           <TableHead>Frequency</TableHead>
           <TableHead>Source</TableHead>
           <TableHead>Next due</TableHead>
-          <TableHead>Status</TableHead>
+          <TableHead>Payment</TableHead>
           <TableHead>Actions</TableHead>
         </TableRow>
       </TableHeader>
@@ -342,6 +343,9 @@ function BillRow({ bill, pots, accounts, activeMemberId, onEdit }: BillRowProps)
       <TableCell>{FREQUENCY_LABELS[bill.frequency]}</TableCell>
       <TableCell>{getSourceLabel(bill, pots, accounts)}</TableCell>
       <TableCell>{format(new Date(bill.nextDueDate), 'd MMM yyyy')}</TableCell>
+      <TableCell>
+        <MarkPaidButton billId={bill.id} dueDate={bill.nextDueDate} />
+      </TableCell>
       <TableCell>
         <div className="flex items-center gap-1">
           <Button

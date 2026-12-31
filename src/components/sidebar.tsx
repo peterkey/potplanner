@@ -14,13 +14,19 @@ import {
   Target,
   Banknote,
   Users,
+  PiggyBank,
+  Receipt,
+  History,
 } from 'lucide-react'
 
 const OVERVIEW_ITEMS: { href: string; icon: LucideIcon; label: string }[] = [
   { href: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/accounts', icon: CreditCard, label: 'Accounts' },
+  { href: '/pots', icon: PiggyBank, label: 'Pots' },
+  { href: '/bills', icon: Receipt, label: 'Bills' },
   { href: '/pay', icon: Banknote, label: 'Income' },
   { href: '/forecast', icon: TrendingUp, label: 'Forecast' },
+  { href: '/history', icon: History, label: 'History' },
 ]
 
 const PLANNING_ITEMS: { href: string; icon: LucideIcon; label: string }[] = [

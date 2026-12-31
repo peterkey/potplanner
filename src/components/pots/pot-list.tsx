@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import { format } from 'date-fns'
 import { motion } from 'framer-motion'
 import { Plus, Pencil, Trash2, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Dialog } from '@/components/ui/dialog'
 import { useMember } from '@/lib/context/member-context'
 import { deletePotAction, resetPotAllocationsAction } from '@/app/actions/pots'
+import { AddMoneyButton } from '@/components/ledger/add-money-button'
 import { PotForm } from '@/components/pots/pot-form'
 import { PotDonut } from '@/components/pots/pot-donut'
 import { sumPotAllocations, validatePotAllocations, getPotBalance } from '@/lib/engine/pots'
@@ -25,6 +27,9 @@ interface Pot {
   allocatedPence: number
   accountId: number | null
   createdAt: Date
+  cycleStart: Date
+  addedPence: number
+  paidPence: number
 }
 
 interface Account {
@@ -314,7 +319,10 @@ function PotCard({ pot, incomePence, accent, onEdit }: PotCardProps) {
       <p className={`t-display font-money leading-none mb-0.5 ${isOver ? 'text-destructive' : 'text-foreground'}`}>
         £{(pot.allocatedPence / 100).toFixed(2)}
       </p>
-      <p className="t-caption text-muted-foreground mb-4">allocated this month</p>
+      <p className="t-caption text-muted-foreground mb-2">allocated each month</p>
+      <p className="t-caption text-muted-foreground mb-4">
+        Since {format(pot.cycleStart, 'd MMM')}: £{(pot.addedPence / 100).toFixed(2)} added, £{(pot.paidPence / 100).toFixed(2)} paid out
+      </p>
 
       <div
         className="h-2.5 rounded-full overflow-hidden"
@@ -330,6 +338,9 @@ function PotCard({ pot, incomePence, accent, onEdit }: PotCardProps) {
           {fillPct.toFixed(0)}% of income
         </p>
       )}
+      <div className="mt-3">
+        <AddMoneyButton type="pot" id={pot.id} name={pot.name} />
+      </div>
     </div>
   )
 }

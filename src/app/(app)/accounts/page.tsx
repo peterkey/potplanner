@@ -16,7 +16,7 @@ export default async function AccountsPage() {
   ])
   return (
     <PageTransition>
-      <FinancesView accounts={accounts} pots={pots} bills={bills} debts={debts} members={members} />
+      <FinancesView accounts={accounts} pots={pots} bills={bills} debts={debts.filter((d) => d.balancePence > 0)} members={members} />
     </PageTransition>
   )
 }

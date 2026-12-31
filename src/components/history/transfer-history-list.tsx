@@ -15,6 +15,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { SpendingDonut } from '@/components/history/spending-donut'
+import { UndoButton } from '@/components/ledger/ledger-button'
+import { Badge } from '@/components/ui/badge'
 import { BillLogo } from '@/components/bill-logo'
 
 interface TransferEntry {
@@ -28,6 +30,8 @@ interface TransferEntry {
   amountPence: number
   description: string | null
   createdAt: Date
+  kind: string | null
+  undone: boolean
 }
 
 interface SpendingSlice {
@@ -126,6 +130,7 @@ export function TransferHistoryList({ entries, donutSlices, month }: TransferHis
               <TableHead>Description</TableHead>
               <TableHead>From → To</TableHead>
               <TableHead>Amount</TableHead>
+              <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -151,6 +156,11 @@ export function TransferHistoryList({ entries, donutSlices, month }: TransferHis
                 </TableCell>
                 <TableCell className="font-medium">
                   £{(entry.amountPence / 100).toFixed(2)}
+                </TableCell>
+                <TableCell>
+                  {entry.undone
+                    ? <Badge variant="secondary">Undone</Badge>
+                    : entry.kind !== null && entry.kind !== 'reversal' && <UndoButton entryId={entry.id} />}
                 </TableCell>
               </TableRow>
             ))}

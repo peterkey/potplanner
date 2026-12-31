@@ -70,7 +70,7 @@ export default async function DashboardPage() {
         ownerId: a.ownerId,
         shares: a.shares.map((s) => ({ memberId: s.memberId })),
       }))}
-      debts={debts.map((d) => ({
+      debts={debts.filter((d) => d.balancePence > 0).map((d) => ({
         ...d,
         paymentDueDate: d.paymentDueDate ? new Date(d.paymentDueDate).toISOString() : null,
       }))}

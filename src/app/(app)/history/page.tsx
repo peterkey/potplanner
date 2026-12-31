@@ -1,18 +1,21 @@
-import { getTransferHistoryWithNames, getMonthlySpendingByPot } from '@/lib/dal/transfer-history'
+import { getActiveEntries, getTransferHistoryWithNames } from '@/lib/dal/transfer-history'
+import { getSpentByPot } from '@/lib/engine/ledger'
 import { getPots } from '@/lib/dal/pots'
 import { TransferHistoryList } from '@/components/history/transfer-history-list'
 import { PageTransition } from '@/components/page-transition'
-import { format } from 'date-fns'
+import { format, isSameMonth } from 'date-fns'
 
 const CHART_COLORS = ['#FF3B30', '#00B9A9', '#FFC800', '#14233C', '#E8634A', '#3EC9BA']
 
 export default async function HistoryPage() {
   const now = new Date()
-  const [entries, spendingByPot, allPots] = await Promise.all([
+  const [entries, activeEntries, allPots] = await Promise.all([
     getTransferHistoryWithNames(),
-    getMonthlySpendingByPot(now.getFullYear(), now.getMonth() + 1),
+    getActiveEntries(),
     getPots(),
   ])
+
+  const spendingByPot = getSpentByPot(activeEntries.filter((e) => isSameMonth(e.createdAt, now)))
 
   const donutSlices = allPots
     .filter((p) => (spendingByPot[p.id] ?? 0) > 0)
