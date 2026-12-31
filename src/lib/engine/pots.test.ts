@@ -7,7 +7,6 @@ function makePot(allocatedPence: number, id = 1): Pot {
     id,
     name: `Pot ${id}`,
     allocatedPence,
-    rollover: false,
   }
 }
 

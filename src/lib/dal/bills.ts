@@ -1,17 +1,14 @@
 import 'server-only'
-import { verifySession } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { bills, billSplits, transferHistory, householdMembers } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import type { BillFrequency } from '@/lib/engine/types'
 
 export async function getBills() {
-  await verifySession()
   return db.select().from(bills).orderBy(bills.nextDueDate)
 }
 
 export async function getBillsWithSplits() {
-  await verifySession()
   const allBills = await db.select().from(bills).orderBy(bills.nextDueDate)
   const allSplits = await db
     .select({
@@ -47,7 +44,6 @@ export async function createBill(
   nextDueDate: Date,
   splits: Array<{ memberId: number; percentage: number }>
 ) {
-  await verifySession()
   const [bill] = await db
     .insert(bills)
     .values({ name, amountPence, frequency, potId, accountId, nextDueDate })
@@ -70,7 +66,6 @@ export async function updateBill(
   nextDueDate: Date,
   splits: Array<{ memberId: number; percentage: number }>
 ) {
-  await verifySession()
   const [bill] = await db
     .update(bills)
     .set({ name, amountPence, frequency, potId, accountId, nextDueDate })
@@ -86,7 +81,6 @@ export async function updateBill(
 }
 
 export async function deleteBill(id: number) {
-  await verifySession()
   await db.delete(billSplits).where(eq(billSplits.billId, id))
   await db.delete(bills).where(eq(bills.id, id))
 }

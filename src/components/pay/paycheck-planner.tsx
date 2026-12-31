@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, type CSSProperties } from 'react'
-import { format } from 'date-fns'
+import { format, subDays } from 'date-fns'
 import type { Bill } from '@/lib/engine/types'
 import {
   calculatePayWindowAllocations,
@@ -140,7 +140,7 @@ export function PaycheckPlanner({ accounts, pots, bills }: Props) {
         </div>
 
         <p className="mt-3 text-[11px] text-muted-foreground/70">
-          Window: {format(allocation.windowStart, 'd MMM yyyy')} → {format(allocation.windowEnd, 'd MMM yyyy')}
+          Window: {format(allocation.windowStart, 'd MMM yyyy')} → {format(subDays(allocation.windowEnd, 1), 'd MMM yyyy')}
         </p>
       </div>
 

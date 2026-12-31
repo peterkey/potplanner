@@ -105,12 +105,13 @@ export function calculatePayWindowAllocations(
   bills: Bill[],
   windowEndOverride?: Date,
 ): PayWindowResult {
+  // Exclusive: a bill due on windowEnd belongs to the next window
   const windowEnd = windowEndOverride ?? getWindowEnd(windowStart, frequency)
 
   // Find bills occurring in the window
   const billsInWindow: Array<BillInWindow & { potId: number | null; accountId: number | null }> = []
   for (const bill of bills) {
-    const occurrences = getBillOccurrences(bill, windowStart, windowEnd)
+    const occurrences = getBillOccurrences(bill, windowStart, new Date(windowEnd.getTime() - 1))
     for (const dueDate of occurrences) {
       billsInWindow.push({ billId: bill.id, name: bill.name, dueDate, amountPence: bill.amountPence, potId: bill.potId, accountId: bill.accountId ?? null })
     }

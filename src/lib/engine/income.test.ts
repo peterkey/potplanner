@@ -21,7 +21,6 @@ function makePot(allocatedPence: number, overrides: Partial<Pot> = {}): Pot {
     id: 1,
     name: 'Test Pot',
     allocatedPence,
-    rollover: false,
     ...overrides,
   }
 }

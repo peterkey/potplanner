@@ -1,11 +1,9 @@
 import 'server-only'
-import { verifySession } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { debts } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 
 export async function getDebts() {
-  await verifySession()
   return db.select().from(debts).orderBy(debts.createdAt)
 }
 
@@ -19,7 +17,6 @@ export async function createDebt(
   potId: number | null,
   memberId: number | null
 ) {
-  await verifySession()
   const [debt] = await db
     .insert(debts)
     .values({ name, balancePence, interestRate, minimumPaymentPence, paymentDueDate, accountId, potId, memberId })
@@ -38,7 +35,6 @@ export async function updateDebt(
   potId: number | null,
   memberId: number | null
 ) {
-  await verifySession()
   const [debt] = await db
     .update(debts)
     .set({ name, balancePence, interestRate, minimumPaymentPence, paymentDueDate, accountId, potId, memberId })
@@ -48,6 +44,5 @@ export async function updateDebt(
 }
 
 export async function deleteDebt(id: number) {
-  await verifySession()
   await db.delete(debts).where(eq(debts.id, id))
 }

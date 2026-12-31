@@ -14,16 +14,6 @@ services:
       retries: 5
       start_period: 10s
 
-  redis:
-    image: redis:7-alpine
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   migrate:
     image: ghcr.io/peterkey/potplanner:migrate
     environment:
@@ -37,23 +27,14 @@ services:
     image: ghcr.io/peterkey/potplanner:latest
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      REDIS_URL: redis://redis:6379
       NODE_ENV: production
-      JWT_SECRET: ${JWT_SECRET:-}
-      SECURE_COOKIE: "${SECURE_COOKIE:-true}"
-    volumes:
-      - app_data:/data
     ports:
       - "${PORT:-80}:3000"
     depends_on:
       db:
-        condition: service_healthy
-      redis:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
 
 volumes:
   postgres_data:
-  redis_data:
-  app_data:
